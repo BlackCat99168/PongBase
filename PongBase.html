@@ -82,13 +82,13 @@ dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 16px;f
 #stick i{position:absolute;font-style:normal;font-size:13px;line-height:1;color:var(--cream);pointer-events:none}
 #stick i:nth-child(1){top:7px;left:0;right:0;text-align:center}#stick i:nth-child(2){bottom:7px;left:0;right:0;text-align:center}#stick i:nth-child(3){left:7px;top:calc(50% - 6px)}#stick i:nth-child(4){right:7px;top:calc(50% - 6px)}
 #cap{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ff7a5e,#d8321f 55%,#8e1b10);border:3px solid var(--cream);box-shadow:0 5px 10px #000a;pointer-events:none;display:grid;place-items:center;font-size:17px;font-weight:700;color:#fff;text-shadow:0 1px 2px #0009}
-#look{position:absolute;left:176px;right:14px;max-width:260px;bottom:14px;height:62px;padding:0 28px;border-radius:31px;background:#0b2820b8;border:3px solid #ffeecb88;touch-action:none;cursor:grab;display:grid;align-content:center;text-align:center}
-#look span{font-size:13px;line-height:1;margin-bottom:12px;pointer-events:none}#rail{height:8px;border-radius:4px;background:#ffeecb55;position:relative;margin-bottom:6px}
-#eye{position:absolute;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:var(--cream);border:3px solid #123c30;box-shadow:0 2px 6px #000a}
+#power{position:absolute;left:176px;right:14px;max-width:260px;bottom:14px;height:62px;padding:0 28px;border-radius:31px;background:#0b2820b8;border:3px solid #ffeecb88;touch-action:none;cursor:grab;display:none;align-content:center;text-align:center}
+#power span{font-size:13px;line-height:1;margin-bottom:12px;pointer-events:none}#rail{height:8px;border-radius:4px;background:#ffeecb55;position:relative;margin-bottom:6px}
+#fill{position:absolute;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,#ffe14a,#ff5a3d)}#knob{position:absolute;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:var(--cream);border:3px solid #123c30;box-shadow:0 2px 6px #000a}
 #faces{display:none;position:absolute;left:10px;bottom:10px;grid-template:repeat(3,56px)/repeat(3,56px);gap:4px}
 #faces button{padding:0;border-radius:12px;background:#0b2820c8;border:3px solid #ffeecb88;font-size:16px;color:var(--cream);touch-action:none;min-height:0}#faces [aria-checked=true]{background:var(--gold);color:#3a1c08;border-color:#fff}
 #faces button:nth-child(1){grid-area:1/2}#faces button:nth-child(2){grid-area:2/1}#faces button:nth-child(3){grid-area:2/2}#faces button:nth-child(4){grid-area:2/3}#faces button:nth-child(5){grid-area:3/2}
-[data-control=swipe] #faces{display:grid}[data-control=swipe] :is(#stick,#look,.on-stick),body:not([data-control=swipe]) .on-swipe{display:none!important}
+[data-control=swipe] #faces,[data-control=power] #power{display:grid}[data-control=swipe] :is(#stick,.on-full),body:not([data-control=swipe]) .on-swipe,body:not([data-control=power]) .on-power,body:not([data-control=stick]) .on-hold,[data-control=stick] .on-slide{display:none!important}
 #zone{position:absolute;right:16px;bottom:88px;max-width:calc(100% - 200px);text-align:right;text-shadow:0 1px 3px #000}#read{color:var(--gold);font-size:18px}
 .touch .half{bottom:auto;top:0;padding:10px 104px 14px 16px;background:linear-gradient(#0b1230b8,transparent);justify-items:start;text-align:left}.touch .hint{max-width:100%}.touch .hint p{margin-top:2px}.touch .hint p span{white-space:normal}.touch .hint b{display:none}
 .touch #field{left:auto;right:8px;bottom:auto;top:8px;transform:none;width:84px}
@@ -108,13 +108,13 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;g
 #lesson .panel{text-align:left;justify-items:start}#lesson .panel .acts{justify-content:flex-start}#goal{border-left:5px solid var(--gold);padding-left:12px}#lessonNo{color:var(--gold)}
 #lbar{display:none;flex:1;min-width:0;gap:2px 12px;align-items:center;flex-wrap:wrap;font-size:18px}#lbar strong{font-weight:700}#dots{display:flex;gap:6px}#dots i{width:15px;height:15px;border-radius:50%;background:var(--deep);box-shadow:inset 0 0 0 2px #ffffff40}#dots .on{background:#63d47e;box-shadow:none}#demoTag{background:var(--gold);color:#3a1c08;border-radius:4px;padding:0 10px}
 body[data-lesson=drill] #lbar{display:flex}body[data-lesson=drill] :is(header table,.count,#field){display:none!important}body[data-lesson=drill].touch .half{padding-right:16px}
-body[data-lesson] #restart,body:not([data-lesson]) #toList,body[data-lesson] :is(#assistP,#controlP){display:none!important}
+body[data-lesson] #restart,body:not([data-lesson]) #toList,body[data-lesson] :is(#assistP,#controlP,#powerP){display:none!important}
 @media(max-width:1000px){#title{background:#0b1230c4}}
 @media(max-width:820px){header{gap:10px;padding:6px 8px}td{width:1.5em}th[scope=row]{padding-right:8px}.half{padding:44px 10px 10px}.hint p{gap:5px 8px}.hint{font-size:14px;max-width:calc(100% - 50px)}.count{font-size:14px;gap:2px 6px}}
 @media(max-width:620px){td.inn,thead .inn{display:none}header{justify-content:space-between;padding-inline:12px}.tools button{padding:4px 10px}.intro{gap:12px;margin:auto 0}dl{font-size:15px}#title{background:#0b1230d0}}
 @media(max-height:560px){.intro{gap:9px}.intro h1{font-size:44px}.intro>p{font-size:16px}dl{font-size:14px;gap:2px 12px}}
 @media(max-height:500px){.touch header{padding:3px 12px}.touch table{font-size:13px}.touch .count{font-size:13px;gap:0 6px}.touch .count i{width:11px;height:11px}.touch .tools{display:flex}
-#stick,#faces{transform:scale(.86);transform-origin:0 100%}#look{left:156px;height:54px;max-width:180px}.touch .hint p{display:none}.touch #banner{padding:4px}.touch #big{font-size:32px}.touch #field{width:72px}.touch #title .intro{margin:0}}
+#stick,#faces{transform:scale(.86);transform-origin:0 100%}#power{left:156px;height:54px;max-width:180px}.touch .hint p{display:none}.touch #banner{padding:4px}.touch #big{font-size:32px}.touch #field{width:72px}.touch #title .intro{margin:0}}
 @media(prefers-reduced-motion:reduce){.note.show,#banner.show{animation-timing-function:steps(1)}#runners circle{transition:none}}
 </style>
 </head>
@@ -131,7 +131,7 @@ body[data-lesson] #restart,body:not([data-lesson]) #toList,body[data-lesson] :is
   <div class="half" id="side0"><div class="hint" id="hint0"></div></div>
   <div class="half" id="side1"><div class="hint" id="hint1"></div></div>
   <div id="pad"></div><canvas id="ink"></canvas>
-  <div id="deck"><div id="stick" role="application" aria-label="Racket angle stick"><i>Close</i><i>Open</i><i>Back</i><i>Fwd</i><div id="cap">FH</div></div><div id="faces" role="radiogroup" aria-label="Racket face"><button role="radio" data-face="close">Close</button><button role="radio" data-face="left">Aim left</button><button role="radio" data-face="mid">Flat</button><button role="radio" data-face="right">Aim right</button><button role="radio" data-face="open">Open</button></div><div id="look" role="slider" tabindex="0" aria-label="View" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span>View</span><div id="rail"><div id="eye"></div></div></div><div id="zone"><span id="read" role="status"></span></div></div>
+  <div id="deck"><div id="stick" role="application" aria-label="Racket angle stick"><i>Close</i><i>Open</i><i>Back</i><i>Fwd</i><div id="cap">FH</div></div><div id="faces" role="radiogroup" aria-label="Racket face"><button role="radio" data-face="close">Close</button><button role="radio" data-face="left">Aim left</button><button role="radio" data-face="mid">Flat</button><button role="radio" data-face="right">Aim right</button><button role="radio" data-face="open">Open</button></div><div id="power" role="slider" tabindex="0" aria-label="Forward power" aria-valuemin="0" aria-valuemax="100"><span><b>Forward power</b> <b id="pushText"></b></span><div id="rail"><div id="fill"></div><div id="knob"></div></div></div><div id="zone"><span id="read" role="status"></span></div></div>
   <div class="note" id="note0"></div><div class="note" id="note1"></div>
   <svg id="field" viewBox="0 0 100 100" role="img" aria-label="Base runners"><path d="M50 4 96 50 50 96 4 50Z" fill="#a9573a" stroke="#ffeecb" stroke-width="3"/><path d="M50 26 74 50 50 74 26 50Z" fill="#3f8a48"/><g fill="#fff8e8"><path d="M82 42 90 50 82 58 74 50Z"/><path d="M50 10 58 18 50 26 42 18Z"/><path d="M18 42 26 50 18 58 10 50Z"/><path d="M44 77H56V83L50 89 44 83Z"/></g><g id="runners"></g></svg>
   <div id="banner" role="status"><div id="big"></div><div id="small"></div></div>
@@ -142,14 +142,17 @@ body[data-lesson] #restart,body:not([data-lesson]) #toList,body[data-lesson] :is
     <div class="acts"><button id="start">Play the computer</button><button id="learn">Tutorial</button><button id="continue" hidden>Resume</button><button id="two">Two players</button></div>
     <fieldset><legend>Computer</legend><label><input type="radio" name="level" id="lv1" value="easy"><span>Easy</span></label><label><input type="radio" name="level" id="lv2" value="normal"><span>Normal</span></label><label><input type="radio" name="level" id="lv3" value="hard"><span>Hard</span></label></fieldset>
     <fieldset class="four"><legend>Assist</legend><label><input type="radio" name="assist-t" id="as-t-beginner" data-pref="assist" value="beginner"><span>Beginner</span></label><label><input type="radio" name="assist-t" id="as-t-amateur" data-pref="assist" value="amateur"><span>Amateur</span></label><label><input type="radio" name="assist-t" id="as-t-expert" data-pref="assist" value="expert"><span>Expert</span></label><label><input type="radio" name="assist-t" id="as-t-master" data-pref="assist" value="master"><span>Master</span></label></fieldset>
-    <fieldset class=""><legend>Controls</legend><label><input type="radio" name="control-t" id="ct-t-swipe" data-pref="control" value="swipe"><span>Simple</span></label><label><input type="radio" name="control-t" id="ct-t-stick" data-pref="control" value="stick"><span>Full</span></label></fieldset>
+    <fieldset class=""><legend>Controls</legend><label><input type="radio" name="control-t" id="ct-t-swipe" data-pref="control" value="swipe"><span>Simple</span></label><label><input type="radio" name="control-t" id="ct-t-stick" data-pref="control" value="stick"><span>Full</span></label></fieldset><fieldset class="on-full"><legend>Power from</legend><label><input type="radio" name="power-t" id="pw-t-hold" data-pref="power" value="hold"><span>Holding</span></label><label><input type="radio" name="power-t" id="pw-t-slider" data-pref="power" value="slider"><span>Slider</span></label></fieldset>
     <details><summary>How to play</summary><dl>
       <dt class="on-swipe">Right</dt><dd class="on-swipe">The racket sits where you press and never moves by itself. Swipe, and it swings with your finger: touch the ball while its ring is yellow. Up is forward, the ball goes the way you swipe, and faster is harder. One press is one swing. A miss is free, so press and swing again.</dd>
       <dt class="on-swipe">Left</dt><dd class="on-swipe">Five buttons set the racket face, and it stays there until you pick another. Close for topspin and hard hits, Open for backspin, Aim left and Aim right to turn the ball.</dd>
       <dt class="on-swipe">Serve</dt><dd class="on-swipe">Tap to toss, then press again and swipe up through the ball as it falls. Hit it low for a fast serve.</dd>
-      <dt class="on-stick">Right</dt><dd class="on-stick">Hold where you want the racket and let go as the ring closes. Holding longer swings forward faster. On release it reaches from back to front and hits the ball wherever they meet, even over the table; dragging away from there draws an arrow, and its direction and length add speed up, down or across.</dd>
-      <dt class="on-stick">Left</dt><dd class="on-stick">The stick tilts the racket. Up closes the face for topspin, down opens it for backspin. Right pushes the racket head forward, left pulls it back. The tilt changes gently near the middle and quickly toward the rim, up to almost 90 degrees. Tap it to switch forehand and backhand. The View slider looks to the side for wide balls.</dd>
-      <dt>Pitch</dt><dd>Serve it legally. <span class="on-stick">After the toss, how high you press is how high you hit the ball.</span> Harder serves miss more often. Clip the net and land across, or bounce twice, and it’s a ball. Into the net or off the table is hit by pitch.</dd>
+      <dt class="on-hold">Right</dt><dd class="on-hold">Hold where you want the racket and let go as the ring closes. Holding longer swings forward faster. On release it reaches from back to front and hits the ball wherever they meet, even over the table; dragging away from there draws an arrow, and its direction and length add speed up, down or across.</dd>
+      <dt class="on-power">Right</dt><dd class="on-power">The racket sits where you press and swings with your finger. The swipe is its speed up, down, left and right, along the net. Touch the ball while its ring is yellow. One press is one swing, and a miss is free.</dd>
+      <dt class="on-power">Slider</dt><dd class="on-power">The speed toward the net. It adds to the swipe, and stays where you put it.</dd>
+      <dt class="on-full">Left</dt><dd class="on-full">The stick tilts the racket. Up closes the face for topspin, down opens it for backspin. Right pushes the racket head forward, left pulls it back. The tilt changes gently near the middle and quickly toward the rim, up to almost 90 degrees. Tap it to switch forehand and backhand.</dd>
+      <dt>Step</dt><dd>Tap twice near the left or right edge of the screen to step to that side line of the table. Tap twice on the other side to come back. Every pitch starts in the middle.</dd>
+      <dt>Pitch</dt><dd>Serve it legally. <span class="on-hold">After the toss, how high you press is how high you hit the ball.</span> Harder serves miss more often. Clip the net and land across, or bounce twice, and it’s a ball. Into the net or off the table is hit by pitch.</dd>
       <dt>Bat</dt><dd>Return the serve. A failed return is a strike, but a miss is free: keep swinging until the ball is dead. Let short serves go by.</dd>
       <dt>Field</dt><dd>Hit the return back onto the table for an out. Miss it and the hit counts.</dd>
       <dt>Hits</dt><dd>Lands before the fence or fielding error: single. Hits the fence on the fly: double. Clears it: home run.</dd>
@@ -157,10 +160,10 @@ body[data-lesson] #restart,body:not([data-lesson]) #toList,body[data-lesson] :is
     </dl></details>
     <p class="keys" id="twoKeys"><span>Player 1 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>F</kbd><kbd>G</kbd></span><span>Player 2 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <kbd>K</kbd><kbd>L</kbd></span><span>Pause <kbd>P</kbd></span></p>
   </div></section>
-  <section class="screen" id="lessons" hidden><div class="list"><h2>Tutorial</h2><p>Eleven short levels. Play them in order or pick any one.</p><p class="on-swipe">The tutorial teaches the full controls, with the stick. Simple controls come back when you play.</p><ol id="levels"></ol><div class="acts"><button id="listHome">Home</button></div></div></section>
+  <section class="screen" id="lessons" hidden><div class="list"><h2>Tutorial</h2><p>Eleven short levels. Play them in order or pick any one.</p><p class="on-slide">The tutorial teaches the full controls, holding for power. Your own controls come back when you play.</p><ol id="levels"></ol><div class="acts"><button id="listHome">Home</button></div></div></section>
   <section class="screen" id="lesson" hidden><div class="panel"><p id="lessonNo"></p><h2 id="lessonName"></h2><p id="lessonHow"></p><p id="goal"></p><div class="acts"><button id="lessonGo"></button><button id="lessonDemo">Watch a demo</button><button id="lessonList">All levels</button></div></div></section>
   <section class="screen" id="swap" hidden><div class="panel"><h2 id="swapTitle"></h2><p id="swapText"></p><p id="swapScore"></p><div class="acts"><button id="go">Play</button></div></div></section>
-  <section class="screen" id="paused" hidden><div class="panel"><h2>Paused</h2><p class="on-swipe">Press where the ball will be, then swipe through it. The racket starts at your finger, and one press is one swing. Let short serves go by.</p><p class="on-stick">Let go as the white ring closes and turns yellow. Early or late contact turns the face and loses speed. Keep holding to let a serve go by.</p><p class="on-swipe">Assist corrects the angle and slows the ball down. Beginner helps the most. Master is full speed and needs an accurate swipe.</p><p class="on-stick">The ball goes where the racket sends it. Assist corrects the angle for you and slows the ball down. Beginner helps the most, and Master is full speed with no help.</p><fieldset class="only-solo-flex four" id="assistP"><legend>Assist</legend><label><input type="radio" name="assist-p" id="as-p-beginner" data-pref="assist" value="beginner"><span>Beginner</span></label><label><input type="radio" name="assist-p" id="as-p-amateur" data-pref="assist" value="amateur"><span>Amateur</span></label><label><input type="radio" name="assist-p" id="as-p-expert" data-pref="assist" value="expert"><span>Expert</span></label><label><input type="radio" name="assist-p" id="as-p-master" data-pref="assist" value="master"><span>Master</span></label></fieldset><fieldset class="only-solo-flex" id="controlP"><legend>Controls</legend><label><input type="radio" name="control-p" id="ct-p-swipe" data-pref="control" value="swipe"><span>Simple</span></label><label><input type="radio" name="control-p" id="ct-p-stick" data-pref="control" value="stick"><span>Full</span></label></fieldset><label for="sens" class="only-solo"><span class="on-stick">Arrow strength</span><span class="on-swipe">Swipe strength</span><input id="sens" type="range" min="0.6" max="1.6" step="0.05"></label><div class="acts"><button id="resume">Resume</button><button id="restart">New game</button><button id="toList">All levels</button><button id="pauseHome">Home</button></div></div></section>
+  <section class="screen" id="paused" hidden><div class="panel"><h2>Paused</h2><p class="on-swipe">Press where the ball will be, then swipe through it. The racket starts at your finger, and one press is one swing. Let short serves go by.</p><p class="on-power">The slider is the forward speed. Press where the ball will be, then swipe through it. One press is one swing. Let short serves go by.</p><p class="on-hold">Let go as the white ring closes and turns yellow. Early or late contact turns the face and loses speed. Keep holding to let a serve go by.</p><p class="on-swipe">Assist corrects the angle and slows the ball down. Beginner helps the most. Master is full speed and needs an accurate swipe.</p><p class="on-full">The ball goes where the racket sends it. Assist corrects the angle for you and slows the ball down. Beginner helps the most, and Master is full speed with no help.</p><fieldset class="only-solo-flex four" id="assistP"><legend>Assist</legend><label><input type="radio" name="assist-p" id="as-p-beginner" data-pref="assist" value="beginner"><span>Beginner</span></label><label><input type="radio" name="assist-p" id="as-p-amateur" data-pref="assist" value="amateur"><span>Amateur</span></label><label><input type="radio" name="assist-p" id="as-p-expert" data-pref="assist" value="expert"><span>Expert</span></label><label><input type="radio" name="assist-p" id="as-p-master" data-pref="assist" value="master"><span>Master</span></label></fieldset><fieldset class="only-solo-flex" id="controlP"><legend>Controls</legend><label><input type="radio" name="control-p" id="ct-p-swipe" data-pref="control" value="swipe"><span>Simple</span></label><label><input type="radio" name="control-p" id="ct-p-stick" data-pref="control" value="stick"><span>Full</span></label></fieldset><fieldset class="only-solo-flex on-full" id="powerP"><legend>Power from</legend><label><input type="radio" name="power-p" id="pw-p-hold" data-pref="power" value="hold"><span>Holding</span></label><label><input type="radio" name="power-p" id="pw-p-slider" data-pref="power" value="slider"><span>Slider</span></label></fieldset><label for="sens" class="only-solo"><span class="on-hold">Arrow strength</span><span class="on-slide">Swipe strength</span><input id="sens" type="range" min="0.6" max="1.6" step="0.05"></label><div class="acts"><button id="resume">Resume</button><button id="restart">New game</button><button id="toList">All levels</button><button id="pauseHome">Home</button></div></div></section>
   <section class="screen" id="final" hidden><div class="panel"><h2 id="finalTitle"></h2><p id="finalText"></p><div class="acts"><button id="again">Play again</button><button id="finalHome">Home</button></div></div></section>
 </main>
 <script>var THREE=(()=>{var ho=Object.defineProperty;var iu=Object.getOwnPropertyDescriptor;var su=Object.getOwnPropertyNames;var ru=Object.prototype.hasOwnProperty;var au=(i,t)=>{for(var e in t)ho(i,e,{get:t[e],enumerable:!0})},ou=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of su(t))!ru.call(i,s)&&s!==e&&ho(i,s,{get:()=>t[s],enumerable:!(n=iu(t,s))||n.enumerable});return i};var lu=i=>ou(ho({},"__esModule",{value:!0}),i);var u_={};au(u_,{ACESFilmicToneMapping:()=>Gs,BackSide:()=>we,BoxGeometry:()=>Vn,BufferGeometry:()=>De,CanvasTexture:()=>gs,CapsuleGeometry:()=>vs,CircleGeometry:()=>ys,Color:()=>Wt,CylinderGeometry:()=>Ms,DirectionalLight:()=>ks,DoubleSide:()=>Qe,Euler:()=>Ke,ExtrudeGeometry:()=>Is,Float32BufferAttribute:()=>ae,Fog:()=>os,Group:()=>Cn,HemisphereLight:()=>Os,InstancedMesh:()=>ps,Mesh:()=>ke,MeshBasicMaterial:()=>Di,MeshLambertMaterial:()=>Ns,MeshStandardMaterial:()=>Ds,Object3D:()=>Le,PCFShadowMap:()=>ai,PerspectiveCamera:()=>Oe,PlaneGeometry:()=>ri,Quaternion:()=>$e,RepeatWrapping:()=>Ri,RingGeometry:()=>Ps,SRGBColorSpace:()=>Fe,Scene:()=>ls,Shape:()=>Ui,SphereGeometry:()=>Ls,Vector3:()=>U,WebGLRenderer:()=>ro});/**
@@ -4802,6 +4805,7 @@ void main() {
     const fwd = Math.max(serve ? 2.4 : 1.5, S * up / n);
     return { v: { fwd, right: S * right / n * 0.6, up: fwd * f.brush }, stick: { x: f.x, y: f.y, hand: "fore" }, k };
   }
+  var pushed = (push, right, up, serve, sens = 1) => velocity(push, { right: right / FLICK * FULL, up: up / FLICK * FULL }, serve, sens);
   var NUDGES = [];
   for (let a = -10; a <= 10; a++) for (const f of [0, -0.5, 0.5, -1, 1]) for (const s of [0, -0.5, -1]) for (const y of [0, -0.5, 0.5, -1, 1]) NUDGES.push([a / 10, f, s, y, Math.abs(a / 10) + Math.abs(f) * 0.5 + Math.abs(s) * 0.7 + Math.abs(y) * 0.6]);
   NUDGES.sort((a, b) => a[4] - b[4]);
@@ -4823,7 +4827,7 @@ void main() {
   }
   function choose(b, p, tx, tz, S, phi) {
     let best = null, score = 1e9;
-    const look2 = (r) => {
+    const look = (r) => {
       const o = tryOut(b, r, p);
       if (!o.ok) return;
       const e = Math.abs(o.z - tz);
@@ -4834,7 +4838,7 @@ void main() {
     };
     for (let s = S; !best && s > 0.2; s *= 0.75) for (const y of [0, 14, -14, 28, -28]) {
       if (best) break;
-      for (let th = -50; th <= 60; th += 2) look2({ S: s, phi, lat: 0, pitch: th, yaw: y });
+      for (let th = -50; th <= 60; th += 2) look({ S: s, phi, lat: 0, pitch: th, yaw: y });
     }
     return best ? turn(b, p, best, tx) : { S: 2.5, phi: 20, lat: 0, pitch: 5, yaw: 0 };
   }
@@ -4969,6 +4973,10 @@ void main() {
         if (!(serving && this.phase === "toss")) p.x = clamp2(p.x + i.x * p.face * speed * g2, serving ? -0.7 : -1.7, serving ? 0.7 : 1.7);
         if (p.sweeps && !i.at && this.phase !== "serve") p.z += clamp2(1.85 - p.z, -3 * g2, 3 * g2);
         if (i.touch) {
+          if (!i.at && i.stand != null && !(serving && this.phase === "toss")) {
+            const s = serving ? clamp2(i.stand, -0.7, 0.7) : i.stand;
+            p.x += clamp2(s - p.x, -9 * g2, 9 * g2);
+          }
           const top2 = (p.role === "field" && this.phase === "return" ? 5 : 9) * g2;
           if (i.at && !(serving && this.phase === "toss")) p.x += clamp2(clamp2(i.at.x, serving ? -0.7 : -2.1, serving ? 0.7 : 2.1) - p.x, -top2, top2);
           if (!i.at && p.role === "bat" && this.live(p)) {
@@ -5717,10 +5725,10 @@ void main() {
       const top2 = new THREE.Mesh(ribbon(-0.02, T.fenceH, 0.07, T.fenceH + 0.01, f0, f1), new THREE.MeshBasicMaterial({ color: "#ffd23e", ...both }));
       const lip = new THREE.Mesh(ribbon(-0.02, T.fenceH - 0.03, -0.02, T.fenceH, f0, f1), new THREE.MeshBasicMaterial({ color: "#ffd23e", ...both }));
       s.add(wall, rest, top2, lip);
-      const step2 = mat("#3a3f66", both), riser = mat("#2a2e50", both), tiers = 7;
+      const step3 = mat("#3a3f66", both), riser = mat("#2a2e50", both), tiers = 7;
       for (let i = 0; i < tiers; i++) {
         const d = 1.5 + i * 0.55, y = 0.35 + i * 0.32;
-        s.add(new THREE.Mesh(ribbon(d, i ? y - 0.32 : 0, d, y), riser), new THREE.Mesh(ribbon(d, y, d + 0.55, y), step2));
+        s.add(new THREE.Mesh(ribbon(d, i ? y - 0.32 : 0, d, y), riser), new THREE.Mesh(ribbon(d, y, d + 0.55, y), step3));
       }
       const back2 = new THREE.Mesh(ribbon(1.5 + tiers * 0.55, 0, 1.5 + tiers * 0.55, 3.4), riser);
       s.add(back2);
@@ -6033,6 +6041,10 @@ void main() {
       c.zoom = 1;
       c.updateProjectionMatrix();
     }
+    // Where a player stands after stepping aside: in the middle, or with their centre on a side line of the table. lane: -1 left, 0, 1 right
+    stand(p) {
+      return (this.lane || 0) * T.hw * p.face;
+    }
     // The point under this place on the screen, at depth z
     under(role, sx, sy, z) {
       const c = this.cams[role], r = this.r.domElement.getBoundingClientRect(), d = V((sx - r.left) / r.width * 2 - 1, 1 - (sy - r.top) / r.height * 2, 0.5).unproject(c).sub(c.position), k = (z - c.position.z) / d.z;
@@ -6202,17 +6214,17 @@ void main() {
         this.look[k].lerp(V(lx, ly, lz), q);
         c.lookAt(this.look[k]);
       };
-      const own = mode2 === "solo" ? left : null, pan = this.pan || 0;
+      const own = mode2 === "solo" ? left : null, quick = this.snap ? 1 : 1 - Math.exp(-dt * 14);
       for (const [k, p, y, z, ly, lz] of [["bat", pitch2.bat, 1.72, Math.max(3.75, pitch2.bat.z + 1.75), 0.86, -0.7], ["field", pitch2.field, 1.78, Math.min(-3.75, pitch2.field.z - 1.75), 0.8, 0.7]]) {
-        const w2 = k === own ? pan * p.face : 0, c = this.cams[k], px = k === own && this.swipe ? 0 : p.x;
-        if (k === own && this.holding) {
-          const f = this.frozen = this.frozen || { x: c.position.x, z: c.position.z, l: this.look[k].x, w: w2 };
-          mv(k, f.x + (w2 - f.w) * 1.5, y, f.z, f.l + (w2 - f.w) * 1.15, ly, lz);
-        } else {
-          if (k === own) this.frozen = null;
-          const s = 1 - Math.abs(w2);
-          mv(k, px * 0.55 * s + w2 * 1.5, y, z, px * 0.25 * s + w2 * 1.15, ly, lz);
+        const c = this.cams[k];
+        if (k !== own) {
+          mv(k, p.x * 0.55, y, z, p.x * 0.25, ly, lz);
+          continue;
         }
+        const x = this.stand(p), hold2 = this.holding ? this.frozen = this.frozen ?? c.position.z : this.frozen = null;
+        c.position.x += (x - c.position.x) * quick;
+        this.look[k].x += (x - this.look[k].x) * quick;
+        mv(k, c.position.x, y, hold2 ?? z, this.look[k].x, ly, lz);
       }
       if (mode2 === "title") {
         const a = 0.55 + Math.sin(this.time * 0.12) * 0.5;
@@ -6417,6 +6429,19 @@ void main() {
     "Resume": "繼續",
     "Two players": "雙人對戰",
     "Resume, {0}": "繼續，{0}",
+    "Power from": "力道",
+    "Holding": "按住",
+    "Slider": "滑桿",
+    "Step": "橫移",
+    "Tap twice": "雙擊橫移",
+    "Forward power": "往前力道",
+    "Swipe to serve": "滑過球，把球發出去",
+    "Press again, and swipe through the ball when its ring turns yellow. The slider is the forward speed": "再按一次，球的圓圈變黃時滑過球。滑桿決定往前的速度",
+    "The slider is the forward speed. Press where the ball will be, then swipe through it for spin and direction": "滑桿決定往前的速度。按在球會到的位置再滑過球，滑動決定上下左右的速度",
+    "The racket sits where you press and swings with your finger. The swipe is its speed up, down, left and right, along the net. Touch the ball while its ring is yellow. One press is one swing, and a miss is free.": "球拍就在手指按的位置，跟著手指揮。滑動決定球拍上下左右的速度，也就是平行球網的方向。圓圈變黃時碰到球就會擊球。按一次揮一次，沒打到不算好球。",
+    "The speed toward the net. It adds to the swipe, and stays where you put it.": "決定球拍往前的速度，會和滑動的速度相加，並停在你放開的位置。",
+    "Tap twice near the left or right edge of the screen to step to that side line of the table. Tap twice on the other side to come back. Every pitch starts in the middle.": "在畫面左側或右側連點兩下，角色會橫移到那一側的球桌邊線。在另一側連點兩下就回到中間。每一球都從中間開始。",
+    "The slider is the forward speed. Press where the ball will be, then swipe through it. One press is one swing. Let short serves go by.": "滑桿決定往前的速度。按在球會到的位置，再滑過球。按一次揮一次。太短的發球放過就好。",
     "Controls": "操作",
     "Simple": "簡易",
     "Full": "進階",
@@ -6436,7 +6461,7 @@ void main() {
     "Five buttons set the racket face, and it stays there until you pick another. Close for topspin and hard hits, Open for backspin, Aim left and Aim right to turn the ball.": "五個按鈕選擇拍面，選好會一直保持。前傾打上旋，適合用力打；放平打下旋；朝左、朝右讓球轉向。",
     "Tap to toss, then press again and swipe up through the ball as it falls. Hit it low for a fast serve.": "點一下拋球，再按一次，球落下時往上滑過球。低一點打，發球比較快。",
     "Press where the ball will be, then swipe through it. The racket starts at your finger, and one press is one swing. Let short serves go by.": "按在球會到的位置，再滑過球。球拍從手指的位置揮出，按一次揮一次。太短的發球放過就好。",
-    "The tutorial teaches the full controls, with the stick. Simple controls come back when you play.": "教學使用進階操作（蘑菇頭）。回到對戰時會恢復簡易操作。",
+    "The tutorial teaches the full controls, holding for power. Your own controls come back when you play.": "教學使用進階操作，用按住的長度控制力道。回到對戰時會恢復你選的操作。",
     "Computer": "電腦",
     "Easy": "簡單",
     "Normal": "普通",
@@ -6456,7 +6481,7 @@ void main() {
     "Hits": "安打",
     "Count": "球數",
     "Hold where you want the racket and let go as the ring closes. Holding longer swings forward faster. On release it reaches from back to front and hits the ball wherever they meet, even over the table; dragging away from there draws an arrow, and its direction and length add speed up, down or across.": "在要擊球的位置按住，白圈縮到最小時放開。按越久，往前揮越快。放開時球拍由後往前伸，碰到球就會擊出，球還在桌上也打得到。從按下的點拉出的箭頭決定上下左右的揮拍方向與速度。",
-    "The stick tilts the racket. Up closes the face for topspin, down opens it for backspin. Right pushes the racket head forward, left pulls it back. The tilt changes gently near the middle and quickly toward the rim, up to almost 90 degrees. Tap it to switch forehand and backhand. The View slider looks to the side for wide balls.": "搖桿控制拍面。往上是前傾，打上旋；往下是放平，打下旋。往右拍頭向前，往左拍頭向後。中間角度變化慢，方便微調；越靠外圍變化越快，推到底接近 90 度。點一下切換正手和反手。視角滑桿可以看向側邊，處理大角度的球。",
+    "The stick tilts the racket. Up closes the face for topspin, down opens it for backspin. Right pushes the racket head forward, left pulls it back. The tilt changes gently near the middle and quickly toward the rim, up to almost 90 degrees. Tap it to switch forehand and backhand.": "搖桿控制拍面。往上是前傾，打上旋；往下是放平，打下旋。往右拍頭向前，往左拍頭向後。中間角度變化慢，方便微調；越靠外圍變化越快，推到底接近 90 度。點一下切換正手和反手。",
     "Serve it legally.": "投出合法的發球。",
     "After the toss, how high you press is how high you hit the ball.": "拋球後按的位置高低，就是擊球的高度。",
     "Harder serves miss more often. Clip the net and land across, or bounce twice, and it’s a ball. Into the net or off the table is hit by pitch.": "越用力越容易出桌。擦網後落到對面，或在對面彈兩次，算壞球。掛網或沒上桌算觸身球。",
@@ -6487,7 +6512,6 @@ void main() {
     "Open": "放平",
     "Back": "後",
     "Fwd": "前",
-    "View": "視角",
     "FH": "正手",
     "BH": "反手",
     "Forehand": "正手",
@@ -6696,14 +6720,14 @@ void main() {
     },
     {
       id: 5,
-      name: ["反手與視角", "Backhand and view"],
+      name: ["反手與橫移", "Backhand and stepping"],
       role: "bat",
       slow: 0.4,
-      how: ["點一下左邊的搖桿，切換正手和反手。球往側邊跑、快要看不到時，拖動下面的視角滑桿看過去，再按住圓圈。畫面邊緣的黃色箭頭會告訴你往哪邊看。", "Tap the left stick to switch between forehand and backhand. When a ball runs wide, drag the View slider toward it, then press the ring. A yellow arrow at the edge shows which way to look."],
-      goal: ["用反手打回 2 球，移動視角打回 2 球", "2 backhand returns, 2 with the view moved"],
+      how: ["點一下左邊的搖桿，切換正手和反手。球往側邊跑、快要看不到時，在畫面的那一側連點兩下，角色就會橫移到球桌邊線，再按住圓圈。畫面邊緣的黃色箭頭會告訴你往哪邊移。在另一側連點兩下會回到中間。", "Tap the left stick to switch between forehand and backhand. When a ball runs wide, tap twice near that edge of the screen to step to the side line, then press the ring. A yellow arrow at the edge shows which way to go. Tap twice on the other side to come back."],
+      goal: ["用反手打回 2 球，橫移後打回 2 球", "2 backhand returns, 2 after stepping aside"],
       steps: [
         { n: 2, say: ["點一下搖桿換成反手，再打回去", "Tap the stick for backhand, then return it"], ball: () => ({ kind: "top", x: 1, y: 0 }), ok: (s) => s.hand === "back", miss: ["有打回去，但用的是正手，先點一下搖桿", "It landed, but with the forehand. Tap the stick first"], demo: { hold: 0.6, arrow: [0, 45], hand: "back" } },
-        { n: 2, say: ["把視角滑桿拖向球的那一邊，再打回去", "Drag View toward the ball, then return it"], ball: (i) => i % 2 ? { kind: "left", x: 1, y: 0 } : { kind: "right", x: -1, y: 0 }, ok: (s) => Math.abs(s.pan) > 0.2, miss: ["有打回去，但視角沒有移動", "It landed, but the view had not moved"], demo: { hold: 0.6, arrow: [0, 45], hand: "fore", pan: 0.5 } }
+        { n: 2, say: ["在球的那一側連點兩下橫移，再打回去", "Tap twice on the ball’s side to step there, then return it"], ball: (i) => i % 2 ? { kind: "left", x: 1, y: 0 } : { kind: "right", x: -1, y: 0 }, ok: (s) => s.lane !== 0, miss: ["有打回去，但沒有橫移", "It landed, but you had not stepped aside"], demo: { hold: 0.6, arrow: [0, 45], hand: "fore", step: true } }
       ]
     },
     {
@@ -6777,7 +6801,7 @@ void main() {
   var muted = false;
   var mode = "solo";
   var ai = null;
-  var prefs = { level: "easy", assist: "beginner", control: "stick", face: "mid", sens: 1, lang: "zh", done: [] };
+  var prefs = { level: "easy", assist: "beginner", control: "stick", face: "mid", power: "hold", push: 0.5, sens: 1, lang: "zh", done: [] };
   var lesson = null;
   try {
     Object.assign(prefs, JSON.parse(localStorage.getItem("pongbase-prefs")));
@@ -6789,6 +6813,8 @@ void main() {
   prefs.assist = { high: "amateur", low: "expert", off: "master" }[prefs.assist] || prefs.assist;
   if (!ASSIST[prefs.assist]) prefs.assist = "beginner";
   if (prefs.control !== "swipe") prefs.control = "stick";
+  if (prefs.power !== "slider") prefs.power = "hold";
+  prefs.push = Math.max(0, Math.min(1, +prefs.push || 0));
   if (!FACES[prefs.face]) prefs.face = "mid";
   var keepPrefs = () => {
     try {
@@ -6947,7 +6973,10 @@ void main() {
       if (mode === "solo") {
         rows = pitching && ph === "ready" ? ["Tap where you want to serve from"] : pitching && (ph === "toss" || ph === "fault") ? ["Longer hold is faster, and riskier. Press higher or lower to set where you hit it"] : pitching ? ["Hold where the ball will be, let go to return it"] : ["Longer hold is faster. Drag an arrow for spin. Keep holding to let it pass"];
         rows = rows.map((r) => L(r));
-        if (simple()) {
+        if (slides() && !simple()) {
+          rows = [L(pitching && ph === "ready" ? "Tap where you want to serve from" : pitching && (ph === "toss" || ph === "fault") ? "Press again, and swipe through the ball when its ring turns yellow. The slider is the forward speed" : "The slider is the forward speed. Press where the ball will be, then swipe through it for spin and direction")];
+          head = pitching && ph === "ready" ? "Tap to toss the ball" : pitching && ph === "toss" ? "Swipe to serve" : pitching ? "Fielding" : ph === "ready" ? "Batting" : "Swipe through the ball";
+        } else if (simple()) {
           rows = [L(pitching && ph === "ready" ? "Tap where you want to serve from" : pitching && (ph === "toss" || ph === "fault") ? "Press again, and swipe up through the ball when its ring turns yellow. Lower contact is faster" : pitching ? "Press where the ball will be, then swipe up through it. Gentle is enough" : "Press where the ball will be, then swipe through it. The racket starts at your finger")];
           head = pitching && ph === "ready" ? "Tap to toss the ball" : pitching && ph === "toss" ? "Swipe up to serve" : pitching ? "Fielding" : ph === "ready" ? "Batting" : "Swipe through the ball";
         } else if (pitching && ph === "ready") head = "Tap to toss the ball";
@@ -7002,7 +7031,7 @@ void main() {
         view.burst(d.ball, 3, "#ffffff", 0.35);
       }
     } else if (type === "hit") {
-      if (d.phys && who(d.p) === 0) spot = null;
+      if (d.phys && who(d.p) === 0) spot = lastTap = null;
       sound.paddle(d.power);
       view.burst(pitch.ball, d.grade === "Perfect" ? 14 : 5);
       if (d.phys && who(d.p) === 0) {
@@ -7042,7 +7071,9 @@ void main() {
     const old = pitch;
     pitch = new Pitch(onEvent, Math.random, lesson ? lesson.slow : mode === "solo" ? ASSIST[prefs.assist].slow : SLOW);
     spot = null;
-    setPan(0);
+    view.lane = 0;
+    lastTap = later = null;
+    placeHome();
     wide = false;
     wideIn = 0;
     if (old && !resetSpots) {
@@ -7058,8 +7089,7 @@ void main() {
   }
   function startHalf() {
     setControl();
-    rub = null;
-    view.hand = { ...HOME[batter(g) === 0 ? "bat" : "field"] };
+    rub = down = null;
     view.setTeams(batter(g));
     placeTokens();
     newPitch(true);
@@ -7155,10 +7185,6 @@ void main() {
       return;
     }
     if (state !== "play") return;
-    if (mode === "solo" && KEYS[1][e.code]) {
-      e.preventDefault();
-      return;
-    }
     if (mode === "solo" && (e.code === "KeyF" || e.code === "KeyG")) return;
     if (simple() && !e.repeat) {
       const f = { KeyW: "close", KeyS: "open", KeyA: "left", KeyD: "right", Space: "mid" }[e.code];
@@ -7174,7 +7200,17 @@ void main() {
       return;
     }
     if (mode === "solo" && (e.code === "KeyQ" || e.code === "KeyE")) {
-      setPan((view.pan || 0) + (e.code === "KeyQ" ? -0.25 : 0.25));
+      if (!e.repeat) step2(e.code === "KeyQ" ? -1 : 1);
+      return;
+    }
+    if (slides() && !simple() && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
+      e.preventDefault();
+      setPush(prefs.push + (e.code === "ArrowUp" ? 0.05 : -0.05));
+      keepPrefs();
+      return;
+    }
+    if (mode === "solo" && KEYS[1][e.code]) {
+      e.preventDefault();
       return;
     }
     KEYS.forEach((map, p) => {
@@ -7241,15 +7277,19 @@ void main() {
     if (stick.id === e.pointerId && stick.tap && now(e) - stick.tap.t < 240 && state === "play") switchHand();
   });
   var simple = () => mode === "solo" && !lesson && prefs.control === "swipe";
+  var slides = () => simple() || mode === "solo" && !lesson && prefs.power === "slider";
   var rub = null;
   var ballAt = null;
   var SWUNG = 300;
   var START = 12;
   var HOME = { bat: { x: 0.3, y: 0.98, z: 1.85 }, field: { x: -0.3, y: 0.98, z: -1.75 } };
   function setControl() {
-    const s = simple();
-    document.body.dataset.control = s ? "swipe" : "stick";
-    if (!s) rub = ballAt = null;
+    document.body.dataset.control = simple() ? "swipe" : slides() ? "power" : "stick";
+    if (!slides()) rub = ballAt = null;
+  }
+  function placeHome() {
+    const k = me().role, h = HOME[k];
+    view.hand = { ...h, x: h.x + view.stand(me()) };
   }
   function setFace(f) {
     prefs.face = f;
@@ -7279,8 +7319,12 @@ void main() {
     rub = { id: e.pointerId, x: e.clientX, y: e.clientY, at: 0, from: 0, spent: toss, pts: [{ x: e.clientX, y: e.clientY, t }] };
     placeRacket();
     if (toss) {
-      spot = view.locate(pitch, me(), e.clientX, e.clientY);
-      pressed[0].a = true;
+      const { clientX: x, clientY: y } = e, go = () => {
+        spot = view.locate(pitch, me(), x, y);
+        pressed[0].a = true;
+      };
+      if (sideOf(x)) later = { t: t + DOUBLE + 10, go };
+      else go();
     }
   }
   function rubMove(e) {
@@ -7322,19 +7366,14 @@ void main() {
     if (d > help.reach) return null;
     let first = rub.pts.find((q) => end.t - q.t < 80) || rub.pts[0];
     if (end.t - first.t < 16) first = [...rub.pts].reverse().find((q) => end.t - q.t >= 16) || rub.pts[0];
-    const ms = Math.max(16, end.t - first.t), serve = pitch.phase === "toss", s = swiped(prefs.face, (end.x - first.x) / ms, (first.y - end.y) / ms, serve, prefs.sens), r = racketFrom(s.stick, s.v, serve);
+    const ms = Math.max(16, end.t - first.t), serve = pitch.phase === "toss", vx = (end.x - first.x) / ms, vy = (first.y - end.y) / ms, s = simple() ? swiped(prefs.face, vx, vy, serve, prefs.sens) : { v: pushed(prefs.push, vx, vy, serve, prefs.sens), stick: { x: stick.x, y: stick.y, hand: stick.hand }, k: prefs.push }, r = racketFrom(s.stick, s.v, serve);
     rub.spent = true;
     rub.hit = { t, x: b.x - box.left, y: b.y - box.top, k: s.k };
-    return { off: side2 * d / help.reach, shot: () => ({ r, assist: serve ? help.serve : help.hit }) };
+    return { off: side2 * d / help.reach, shot: () => ({ r, assist: !simple() ? prefs.assist : serve ? help.serve : help.hit }) };
   }
-  function simpleInput(i) {
-    const p = me(), b = pitch.ball, c = pitch.live(p) || p.role === "bat" && pitch.phase === "serve" && b.z > 0 ? pitch.crossing(p) || b : null, hit = swipeHit();
-    if (c && (!rub || rub.up)) {
-      const w = c.x * p.face, to = Math.abs(w) > 1.1 ? Math.sign(w) * Math.min(1, (Math.abs(w) - 0.7) * 1.2) : 0;
-      view.pan = (view.pan || 0) + (to - (view.pan || 0)) * 0.12;
-    }
-    const f = FACES[prefs.face], h = view.hand;
-    return { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, swipe: true, assist: prefs.assist, at: pitch.phase === "ready" ? spot : { x: h.x, y: h.y, z: h.z }, eye: view.cams.bat.position, stick: { x: f.x, y: f.y, hand: "fore" }, hit };
+  function slideInput(i) {
+    const f = FACES[prefs.face], hit = swipeHit(), h = view.hand;
+    return { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, swipe: true, assist: prefs.assist, at: pitch.phase === "ready" ? spot : { x: h.x, y: h.y, z: h.z }, stand: view.stand(me()), eye: view.cams.bat.position, stick: simple() ? { x: f.x, y: f.y, hand: "fore" } : stick, hit };
   }
   function drawRub() {
     const p = me(), t = performance.now(), c = pitch.phase === "toss" && p.role === "field" || p.role === "bat" && pitch.phase === "serve" && pitch.ball.z > -0.4 || p.role === "field" && pitch.phase === "return";
@@ -7386,27 +7425,91 @@ void main() {
     }
     pen.globalAlpha = 1;
   }
-  var look = $("look");
-  function setPan(v) {
-    view.pan = Math.abs(v) < 0.08 ? 0 : Math.max(-1, Math.min(1, v));
-    $("eye").style.left = `${50 + view.pan * 50}%`;
-    look.setAttribute("aria-valuenow", Math.round(view.pan * 100));
-  }
-  function panTo(e) {
-    const r = $("rail").getBoundingClientRect();
-    setPan((e.clientX - r.left) / r.width * 2 - 1);
-  }
-  look.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
+  var DOUBLE = 280;
+  var TAP = 220;
+  var lastTap = null;
+  var down = null;
+  var later = null;
+  var stepped = null;
+  var sideOf = (x) => {
+    const r = pad.getBoundingClientRect(), u = (x - r.left) / r.width;
+    return u < 1 / 3 ? -1 : u > 2 / 3 ? 1 : 0;
+  };
+  function step2(d) {
+    if (state !== "play" || mode !== "solo" || wide || fielder(g) === 0 && pitch.phase === "toss") return;
+    later = null;
+    stepped = { d, t: performance.now() };
+    const to = Math.max(-1, Math.min(1, (view.lane || 0) + d));
+    if (to === view.lane) return;
+    view.lane = to;
+    spot = rub = stroke = null;
+    placeHome();
     try {
-      look.setPointerCapture(e.pointerId);
+      navigator.vibrate?.(8);
     } catch {
     }
-    panTo(e);
+  }
+  function doubleTap(e) {
+    const t = performance.now(), side2 = sideOf(e.clientX), was = lastTap;
+    lastTap = null;
+    down = { x: e.clientX, y: e.clientY, t, id: e.pointerId };
+    if (!was || !side2 || was.side !== side2 || t - was.t > DOUBLE || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 90 || wide || fielder(g) === 0 && pitch.phase === "toss") return false;
+    down = null;
+    step2(side2);
+    return true;
+  }
+  function tapEnd(e) {
+    if (down?.id === e.pointerId) {
+      const t = performance.now();
+      if (t - down.t < TAP && Math.hypot(e.clientX - down.x, e.clientY - down.y) < START) lastTap = { x: down.x, y: down.y, t, side: sideOf(down.x) };
+      down = null;
+    }
+  }
+  function drawStep(w, h) {
+    if (!stepped) return;
+    const u = (performance.now() - stepped.t) / 420;
+    if (u > 1) {
+      stepped = null;
+      return;
+    }
+    const x = stepped.d < 0 ? 40 - u * 16 : w - 40 + u * 16, y = h * 0.5;
+    pen.globalAlpha = 1 - u;
+    pen.strokeStyle = "#ffeecb";
+    pen.lineWidth = 7;
+    pen.lineCap = pen.lineJoin = "round";
+    for (const o of [0, 18]) {
+      pen.beginPath();
+      pen.moveTo(x - stepped.d * (12 + o), y - 20);
+      pen.lineTo(x + stepped.d * (4 - o), y);
+      pen.lineTo(x - stepped.d * (12 + o), y + 20);
+      pen.stroke();
+    }
+    pen.globalAlpha = 1;
+  }
+  var power = $("power");
+  function setPush(v) {
+    prefs.push = Math.max(0, Math.min(1, v));
+    $("knob").style.left = $("fill").style.width = `${prefs.push * 100}%`;
+    const n = Math.round(prefs.push * 100);
+    $("pushText").textContent = `${n}%`;
+    power.setAttribute("aria-valuenow", n);
+  }
+  function pushTo(e) {
+    const r = $("rail").getBoundingClientRect();
+    setPush((e.clientX - r.left) / r.width);
+  }
+  power.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try {
+      power.setPointerCapture(e.pointerId);
+    } catch {
+    }
+    pushTo(e);
   });
-  look.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" || e.buttons) panTo(e);
+  power.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || e.buttons) pushTo(e);
   });
+  power.addEventListener("pointerup", keepPrefs);
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) stickEl.addEventListener(t, (e) => {
     if (stick.id === e.pointerId) {
       stick.id = null;
@@ -7416,13 +7519,14 @@ void main() {
   var me = () => batter(g) === 0 ? pitch.bat : pitch.field;
   var charge = () => stroke && !stroke.done && !stroke.toss ? Math.min(1, stroke.held / CHARGE) : 0;
   pad.addEventListener("pointerdown", (e) => {
-    if (state !== "play" || mode !== "solo" || lesson?.demo || !simple() && stroke && !stroke.done && now(e) - stroke.last < 500) return;
+    if (state !== "play" || mode !== "solo" || lesson?.demo || !slides() && stroke && !stroke.done && now(e) - stroke.last < 500) return;
     e.preventDefault();
     try {
       pad.setPointerCapture(e.pointerId);
     } catch {
     }
-    if (simple()) return rubDown(e);
+    if (doubleTap(e)) return;
+    if (slides()) return rubDown(e);
     fingerDown(e.clientX, e.clientY, e.pointerId, now(e));
   });
   function fingerDown(x, y, id, t) {
@@ -7435,7 +7539,7 @@ void main() {
     if (fielder(g) === 0 && pitch.phase === "ready") stroke.toss = true;
   }
   pad.addEventListener("pointermove", (e) => {
-    if (simple()) {
+    if (slides()) {
       if (rub?.id === e.pointerId && (e.pointerType !== "mouse" || e.buttons)) rubMove(e);
       return;
     }
@@ -7444,7 +7548,8 @@ void main() {
     stroke.last = now(e);
   });
   pad.addEventListener("pointerup", (e) => {
-    if (simple()) return rubUp(e);
+    tapEnd(e);
+    if (slides()) return rubUp(e);
     if (!stroke || stroke.id !== e.pointerId || stroke.done) return;
     fingerUp(e.clientX, e.clientY);
   });
@@ -7455,7 +7560,13 @@ void main() {
     s.end = performance.now();
     if (state !== "play") return;
     if (s.toss) {
-      if (pitch.phase === "ready") pressed[0].a = true;
+      const go = () => {
+        pressed[0].a = true;
+      };
+      if (pitch.phase === "ready") {
+        if (s.id !== "demo" && sideOf(s.x0)) later = { t: performance.now() + DOUBLE + 10, go };
+        else go();
+      }
       return;
     }
     const due = pitch.cue(me());
@@ -7464,7 +7575,7 @@ void main() {
     eye = { x: view.cams.bat.position.x, y: view.cams.bat.position.y, z: view.cams.bat.position.z };
     const v = velocity(k, drag(s), pitch.phase === "toss", prefs.sens), serve = pitch.phase === "toss", tilt = { x: stick.x, y: stick.y, hand: stick.hand };
     s.v = v;
-    if (lesson) lesson.swing = { v, fill: k, drag: drag(s), stick: tilt, hand: tilt.hand, pan: view.pan || 0 };
+    if (lesson) lesson.swing = { v, fill: k, drag: drag(s), stick: tilt, hand: tilt.hand, lane: view.lane || 0 };
     shot = () => ({ r: racketFrom(tilt, v, serve), assist: helpNow() });
   }
   var helpNow = () => lesson ? "beginner" : prefs.assist;
@@ -7508,6 +7619,15 @@ void main() {
     pen.lineTo(ex - d * 26, ey - 22);
     pen.lineTo(ex - d * 26, ey + 22);
     pen.fill();
+    if (view.lane !== d) {
+      pen.font = '600 15px "Barlow Semi Condensed", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      pen.textAlign = d < 0 ? "left" : "right";
+      pen.lineWidth = 4;
+      pen.strokeStyle = "#0b1230";
+      const tx = d < 0 ? 12 : w - 12;
+      pen.strokeText(L("Tap twice"), tx, ey + 44);
+      pen.fillText(L("Tap twice"), tx, ey + 44);
+    }
   }
   function drawInk() {
     const w = ink.clientWidth, h = ink.clientHeight;
@@ -7517,7 +7637,8 @@ void main() {
     }
     pen.clearRect(0, 0, w, h);
     if (state !== "play" || mode !== "solo") return;
-    if (simple()) {
+    drawStep(w, h);
+    if (slides()) {
       drawEdge(w);
       return drawRub();
     }
@@ -7586,15 +7707,20 @@ void main() {
   function input(p, dt) {
     if (p === 1 && lesson?.steps.length && (batter(g) === 1 || pitch.phase === "return")) return { x: 0, y: 0, a: false, b: false, phys: true };
     if (p === 1 && ai) return ai.input(pitch, batter(g) === 1 ? pitch.bat : pitch.field, dt);
+    if (later && performance.now() >= later.t) {
+      const go = later.go;
+      later = lastTap = null;
+      if (pitch.phase === "ready") go();
+    }
     const i = keys(p);
     if (mode !== "solo") return i;
-    if (simple()) return simpleInput(i);
     if (stick.id == null && (i.x || i.y || keyStick)) {
       const k = 0.7 / Math.max(1, Math.hypot(i.x, i.y));
       setStick(i.x * k, i.y * k);
       keyStick = !!(i.x || i.y);
     }
-    const o = { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, assist: helpNow(), at: spot, eye: stroke?.done && eye || view.cams.bat.position, stick, charge: charge() };
+    if (slides()) return slideInput(i);
+    const o = { stand: view.stand(me()), x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, assist: helpNow(), at: spot, eye: stroke?.done && eye || view.cams.bat.position, stick, charge: charge() };
     if (shot) {
       o.a = true;
       o.shot = shot;
@@ -7608,7 +7734,7 @@ void main() {
     last = now2;
     if (state === "play") tick(dt);
     view.inset = mode === "solo" && innerHeight > 500 ? 110 : 0;
-    view.swipe = simple();
+    view.swipe = slides();
     view.own = me().role;
     view.holding = !view.swipe && !!stroke && !stroke.done;
     view.pull = { beginner: 60, amateur: 60, expert: 35, master: 0 }[helpNow()];
@@ -7834,7 +7960,7 @@ void main() {
   }
   function demoTick() {
     const p = me(), s = stepNow(), d = typeof s.demo === "function" ? s.demo(lesson.ball) : s.demo, t = performance.now(), box = ink.getBoundingClientRect();
-    const down = (x, y) => {
+    const down2 = (x, y) => {
       fingerDown(x, y, "demo", t);
     }, need = Math.max(0.12, d.hold * CHARGE);
     if (d.hand && stick.hand !== d.hand && pitch.phase === "ready") switchHand();
@@ -7855,7 +7981,7 @@ void main() {
       lesson.plan = lesson.plan || t + 900;
       if (t > lesson.plan) {
         const [x, y] = view.onScreen(p.role, { x: 0, y: 1, z: -1.6 });
-        down(x + box.left, y + box.top);
+        down2(x + box.left, y + box.top);
         stroke.t0 = t;
       }
       return;
@@ -7868,14 +7994,13 @@ void main() {
     const c = early || (pitch.phase === "toss" ? { x: pitch.ball.x, y: 1.02, z: -1.6 } : pitch.crossing(p) && { ...pitch.crossing(p), z: p.z });
     if (!c) return;
     if (d.stick && due < need + 0.2) setStick(...d.stick);
-    if (d.pan && pitch.phase === "serve" && Math.abs(view.pan || 0) < d.pan) {
-      const w = Math.sign(pitch.ball.vx * p.face) || 1;
-      setPan((view.pan || 0) + w * 0.09);
+    if (d.step && pitch.phase === "serve" && !view.lane) {
+      step2(Math.sign(pitch.ball.vx * p.face) || 1);
       return;
     }
     if (due <= need + 0.01) {
       const [x, y] = view.onScreen(p.role, { x: c.x, y: c.y, z: c.z });
-      down(x + box.left, y + box.top);
+      down2(x + box.left, y + box.top);
     }
   }
   click("start", () => begin(null, "solo"));
@@ -7939,21 +8064,21 @@ void main() {
         if (state === "paused" && pitch.phase === "ready") pitch.slow = ASSIST[prefs.assist].slow;
       });
     }
-    for (const r of document.querySelectorAll("[data-pref=control]")) {
-      r.checked = r.value === prefs.control;
+    for (const key of ["control", "power"]) for (const r of document.querySelectorAll(`[data-pref=${key}]`)) {
+      r.checked = r.value === prefs[key];
       r.addEventListener("change", () => {
-        prefs.control = r.value;
+        prefs[key] = r.value;
         keepPrefs();
-        for (const q of document.querySelectorAll("[data-pref=control]")) q.checked = q.value === prefs.control;
-        spot = stroke = shot = null;
+        for (const q of document.querySelectorAll(`[data-pref=${key}]`)) q.checked = q.value === prefs[key];
+        spot = stroke = shot = rub = null;
         setStick(0, 0);
-        setPan(0);
         stick.hand = "fore";
         showHand();
         setControl();
         drawHints();
       });
     }
+    setPush(prefs.push);
     showFace();
     $("sens").value = prefs.sens;
     $("sens").addEventListener("input", () => {

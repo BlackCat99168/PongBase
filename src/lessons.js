@@ -1,9 +1,9 @@
 // The tutorial. id is what is saved when a level is cleared, so never reuse one. Every text is [Chinese, English].
 // role: what the player does. slow: game speed. Each step asks for n good balls.
 //   ball(i): what the machine sends for the i-th good ball. ok(s): did the swing s do what was asked? miss: said when it did not.
-//   s = { z: where the ball was hit, v: {fwd, up, right}, fill: 0..1, drag: {right, up} px, stick: {x, y}, hand, pan }
+//   s = { z: where the ball was hit, v: {fwd, up, right}, fill: 0..1, drag: {right, up} px, stick: {x, y}, hand, lane }
 //   timed: the timing has to be right too, not just the result.
-//   demo: how the demonstration plays it: hold 0..1, arrow [right, up] px, stick [x, y], hand, pan.
+//   demo: how the demonstration plays it: hold 0..1, arrow [right, up] px, stick [x, y], hand, step.
 const top = { kind: 'top', x: 0, y: 0 }, back = { kind: 'back', x: 0, y: 0 };
 export const LESSONS = [
   { id: 0, name: ['放開的時機', 'When to let go'], role: 'bat', slow: 0.36,
@@ -33,12 +33,12 @@ export const LESSONS = [
     goal: ['看對旋轉並打回 4 球', 'Read and return 4 serves'],
     steps: [{ n: 4, say: ['看球拍揮動的方向，決定搖桿往上或往下', 'Watch the swing, then choose stick up or down'], ball: () => Math.random() < 0.5 ? top : back, ok: (s, b) => b.kind === 'top' ? s.stick.y > 0.1 : s.stick.y < -0.05,
       miss: b => b.kind === 'top' ? ['那球是往上揮的上旋，搖桿要往上', 'That was topspin, swung up. The stick goes up'] : ['那球是往下切的下旋，搖桿要往下', 'That was backspin, chopped down. The stick goes down'], tell: true, demo: b => b.kind === 'top' ? { hold: 0.7, arrow: [0, 60], stick: [0, 0.35] } : { hold: 0.6, arrow: [0, 50], stick: [0, -0.25] } }] },
-  { id: 5, name: ['反手與視角', 'Backhand and view'], role: 'bat', slow: 0.4,
-    how: ['點一下左邊的搖桿，切換正手和反手。球往側邊跑、快要看不到時，拖動下面的視角滑桿看過去，再按住圓圈。畫面邊緣的黃色箭頭會告訴你往哪邊看。', 'Tap the left stick to switch between forehand and backhand. When a ball runs wide, drag the View slider toward it, then press the ring. A yellow arrow at the edge shows which way to look.'],
-    goal: ['用反手打回 2 球，移動視角打回 2 球', '2 backhand returns, 2 with the view moved'],
+  { id: 5, name: ['反手與橫移', 'Backhand and stepping'], role: 'bat', slow: 0.4,
+    how: ['點一下左邊的搖桿，切換正手和反手。球往側邊跑、快要看不到時，在畫面的那一側連點兩下，角色就會橫移到球桌邊線，再按住圓圈。畫面邊緣的黃色箭頭會告訴你往哪邊移。在另一側連點兩下會回到中間。', 'Tap the left stick to switch between forehand and backhand. When a ball runs wide, tap twice near that edge of the screen to step to the side line, then press the ring. A yellow arrow at the edge shows which way to go. Tap twice on the other side to come back.'],
+    goal: ['用反手打回 2 球，橫移後打回 2 球', '2 backhand returns, 2 after stepping aside'],
     steps: [
       { n: 2, say: ['點一下搖桿換成反手，再打回去', 'Tap the stick for backhand, then return it'], ball: () => ({ kind: 'top', x: 1, y: 0 }), ok: s => s.hand === 'back', miss: ['有打回去，但用的是正手，先點一下搖桿', 'It landed, but with the forehand. Tap the stick first'], demo: { hold: 0.6, arrow: [0, 45], hand: 'back' } },
-      { n: 2, say: ['把視角滑桿拖向球的那一邊，再打回去', 'Drag View toward the ball, then return it'], ball: i => i % 2 ? { kind: 'left', x: 1, y: 0 } : { kind: 'right', x: -1, y: 0 }, ok: s => Math.abs(s.pan) > 0.2, miss: ['有打回去，但視角沒有移動', 'It landed, but the view had not moved'], demo: { hold: 0.6, arrow: [0, 45], hand: 'fore', pan: 0.5 } }] },
+      { n: 2, say: ['在球的那一側連點兩下橫移，再打回去', 'Tap twice on the ball’s side to step there, then return it'], ball: i => i % 2 ? { kind: 'left', x: 1, y: 0 } : { kind: 'right', x: -1, y: 0 }, ok: s => s.lane !== 0, miss: ['有打回去，但沒有橫移', 'It landed, but you had not stepped aside'], demo: { hold: 0.6, arrow: [0, 45], hand: 'fore', step: true } }] },
   { id: 6, name: ['放過壞球', 'Let bad serves go'], role: 'bat', slow: 0.42,
     how: ['太短的發球會在你這邊彈兩次，算壞球，兩個壞球就保送。看起來很短的球不要揮，什麼都不按，或一直按著不放。其他的球還是要打回去。', 'A serve that is too short bounces twice on your side and counts as a ball. Two balls is a walk. Do not swing at those: leave the screen alone, or keep holding. Return the rest.'],
     goal: ['放過 2 個短球，打回 2 個好球', 'Leave 2 short serves, return 2 good ones'],

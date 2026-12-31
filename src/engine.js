@@ -28,7 +28,7 @@ const mkPlayer = role => ({
 // input per player: { x: -1..1, y: -1..1, a: pressedNow, b: pressedNow }
 // Players on real racket physics (touch, and the computer) send phys: true and, on a swing,
 // shot: (ball, player, pitch) => { r: racket state, assist: 'beginner' | 'amateur' | 'expert' | 'master' } (see racket.js).
-// Touch players also send touch: true, at: {x, y, z} where the finger pressed, eye: {x, y, z} where they look from, and stick: {x, y}.
+// Touch players also send touch: true, at: {x, y, z} where the finger pressed, eye: {x, y, z} where they look from, stick: {x, y}, and stand: the x they have stepped to.
 export class Pitch {
   constructor(emit = () => {}, rand = Math.random, slow = SLOW) {
     this.emit = emit; this.rand = rand; this.slow = slow;
@@ -59,6 +59,7 @@ export class Pitch {
       if (!(serving && this.phase === 'toss')) p.x = clamp(p.x + i.x * p.face * speed * g, serving ? -0.7 : -1.7, serving ? 0.7 : 1.7);
       if (p.sweeps && !i.at && this.phase !== 'serve') p.z += clamp(1.85 - p.z, -3 * g, 3 * g);      // step back after reaching in
       if (i.touch) {
+        if (!i.at && i.stand != null && !(serving && this.phase === 'toss')) { const s = serving ? clamp(i.stand, -0.7, 0.7) : i.stand; p.x += clamp(s - p.x, -9 * g, 9 * g); }      // no finger down: stand where the player stepped to
         // the racket goes to where the finger pressed
         const top = (p.role === 'field' && this.phase === 'return' ? 5 : 9) * g;
         if (i.at && !(serving && this.phase === 'toss')) p.x += clamp(clamp(i.at.x, serving ? -0.7 : -2.1, serving ? 0.7 : 2.1) - p.x, -top, top);

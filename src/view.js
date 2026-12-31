@@ -257,6 +257,8 @@ export class View {
   }
   // Back to the normal picture at once, so a finger pressed during the close-up marks a true spot
   unzoom() { this.zoom = 0; const c = this.cams.bat; c.zoom = 1; c.updateProjectionMatrix(); }
+  // Where a player stands after stepping aside: in the middle, or with their centre on a side line of the table. lane: -1 left, 0, 1 right
+  stand(p) { return (this.lane || 0) * T.hw * p.face; }
   // The point under this place on the screen, at depth z
   under(role, sx, sy, z) { const c = this.cams[role], r = this.r.domElement.getBoundingClientRect(), d = V((sx - r.left) / r.width * 2 - 1, 1 - (sy - r.top) / r.height * 2, 0.5).unproject(c).sub(c.position), k = (z - c.position.z) / d.z; return { x: c.position.x + d.x * k, y: c.position.y + d.y * k, z }; }
   // Where a spot returned by locate() is on the screen now
@@ -350,14 +352,13 @@ export class View {
     this.crowd.forEach((g, i) => { g.position.y = Math.abs(Math.sin(this.time * (this.cheer > 0.05 ? 9 : 1.6) + i * 1.3)) * (0.012 + this.cheer * 0.16); });
 
     const { bat, field, wide } = this.cams, mv = (k, x, y, z, lx, ly, lz) => { const c = this.cams[k]; c.position.lerp(V(x, y, z), q); this.look[k].lerp(V(lx, ly, lz), q); c.lookAt(this.look[k]); };
-    // Follow the player, shifted by the view slider. While a finger is held the follow stops, so the spot it marked stays put.
-    const own = mode === 'solo' ? left : null, pan = this.pan || 0;
+    // Follow the player, except the one player at a touch screen: their camera stands where they stepped to, and only the double tap moves it.
+    const own = mode === 'solo' ? left : null, quick = this.snap ? 1 : 1 - Math.exp(-dt * 14);
     for (const [k, p, y, z, ly, lz] of [['bat', pitch.bat, 1.72, Math.max(3.75, pitch.bat.z + 1.75), 0.86, -0.7], ['field', pitch.field, 1.78, Math.min(-3.75, pitch.field.z - 1.75), 0.8, 0.7]]) {
-      const w = k === own ? pan * p.face : 0, c = this.cams[k], px = k === own && this.swipe ? 0 : p.x;      // the picture must not drift while a finger is aiming on it
-      if (k === own && this.holding) {
-        const f = this.frozen = this.frozen || { x: c.position.x, z: c.position.z, l: this.look[k].x, w };
-        mv(k, f.x + (w - f.w) * 1.5, y, f.z, f.l + (w - f.w) * 1.15, ly, lz);
-      } else { if (k === own) this.frozen = null; const s = 1 - Math.abs(w); mv(k, px * 0.55 * s + w * 1.5, y, z, px * 0.25 * s + w * 1.15, ly, lz); }
+      const c = this.cams[k];
+      if (k !== own) { mv(k, p.x * 0.55, y, z, p.x * 0.25, ly, lz); continue; }
+      const x = this.stand(p), hold = this.holding ? this.frozen = this.frozen ?? c.position.z : this.frozen = null;
+      c.position.x += (x - c.position.x) * quick; this.look[k].x += (x - this.look[k].x) * quick; mv(k, c.position.x, y, hold ?? z, this.look[k].x, ly, lz);
     }
     if (mode === 'title') { const a = 0.55 + Math.sin(this.time * 0.12) * 0.5; wide.position.set(Math.sin(a) * 4.6, 2.1, Math.cos(a) * 4.4); this.look.wide.set(0, 1.05, -0.9); wide.lookAt(this.look.wide); }
     else if (mode === 'wide') { if (this.lastMode !== 'wide') { wide.position.set(1.5, 2.1, 1.5); this.look.wide.copy(this.ball.position); } mv('wide', 1.7 + b.x * 0.2, 2.35, 1.3, b.x * 0.8, Math.max(0.5, Math.min(b.y, 2)), Math.max(-6, b.z)); }

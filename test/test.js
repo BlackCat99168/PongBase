@@ -69,7 +69,7 @@ test('the racket obeys contact physics', () => {
   assert.ok(hit({}, flat, 200).vy > 0.5, 'incoming topspin climbs off the racket'); assert.ok(hit({}, flat, -200).vy < -0.5, 'incoming backspin dives');
   const b = ball(0, 1, 1.8, 0, 0, 4); assert.equal(strike(b, { x: 0, y: 0, z: 6 }, flat), false, 'a racket moving away never touches it');
 });
-import { racketFrom, velocity, vectors, hold, swiped, SWIPE, FACES } from '../src/racket.js';
+import { racketFrom, velocity, vectors, hold, swiped, pushed, SWIPE, FACES } from '../src/racket.js';
 test('the stick tilts the racket as described', () => {
   const p = { role: 'bat', face: 1 }, b = ball(0, 0.95, 1.8, 0, 0, 4, 100), v = { fwd: 5, up: 1.5, right: 0 }, at = (x, y) => racketFrom({ x, y }, v, false);
   const off = (x, y) => { const c = { ...b }, { V, n } = vectors(at(x, y), p); strike(c, V, n); return c; };
@@ -163,4 +163,14 @@ test('a swipe hits the ball only after its bounce, and a toss only as it falls',
     const o = { x: 0, y: 0, touch: true, phys: true, swipe: true, assist: 'beginner', hit: { off: 0.2, shot: () => ({ r: racketFrom(s.stick, s.v, phase === 'toss'), assist: SWIPE.beginner[phase === 'toss' ? 'serve' : 'hit'] }) } }, idle = { x: 0, y: 0 };
     P.update(1 / 240, role === 'bat' ? o : idle, role === 'bat' ? idle : o); return P.phase; };
   assert.equal(go(0, 0, 'serve', 'bat'), 'serve'); assert.equal(go(1, 0, 'serve', 'bat'), 'return'); assert.equal(go(0, 1, 'toss', 'field'), 'toss'); assert.equal(go(0, -2, 'toss', 'field'), 'serve');
+});
+
+test('the power slider is the speed toward the net, and the swipe is the speed across it', () => {
+  const still = pushed(0.5, 0, 0, false), up = pushed(0.5, 0, 1, false), side = pushed(0.5, -1, 0, false), hard = pushed(1, 0, 1, false);
+  assert.ok(still.fwd > 0 && still.up === 0 && still.right === 0); assert.ok(up.fwd === still.fwd && side.fwd === still.fwd, 'a swipe never changes the forward speed');
+  assert.ok(up.up > 1 && up.right === 0 && side.right < -1 && side.up === 0); assert.ok(hard.fwd > up.fwd && hard.up === up.up, 'the slider never changes the swipe');
+});
+test('with no finger down a player stands where they stepped to', () => {
+  const p = new Pitch(); p.phase = 'ready'; const still = { x: 0, y: 0, a: false, b: false }; for (let i = 0; i < 60; i++) p.update(1 / 60, { ...still, touch: true, phys: true, stand: 0.7625 }, still);
+  assert.ok(Math.abs(p.bat.x - 0.7625) < 0.01, String(p.bat.x));
 });

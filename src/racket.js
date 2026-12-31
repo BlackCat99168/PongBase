@@ -80,6 +80,9 @@ export function swiped(face, right, up, serve, sens = 1) {
   const fwd = Math.max(serve ? 2.4 : 1.5, S * up / n);      // pulling back is a soft touch, not a swing the wrong way
   return { v: { fwd, right: S * right / n * 0.6, up: fwd * f.brush }, stick: { x: f.x, y: f.y, hand: 'fore' }, k };
 }
+// Full controls with the power slider: the slider is the speed toward the net, the finger's velocity is the speed across it,
+// left, right, up and down. The two add up to the racket's velocity.
+export const pushed = (push, right, up, serve, sens = 1) => velocity(push, { right: right / FLICK * FULL, up: up / FLICK * FULL }, serve, sens);
 // Candidate nudges, smallest first, so the player's own stroke is kept whenever it works.
 const NUDGES = [];
 for (let a = -10; a <= 10; a++) for (const f of [0, -0.5, 0.5, -1, 1]) for (const s of [0, -0.5, -1]) for (const y of [0, -0.5, 0.5, -1, 1]) NUDGES.push([a / 10, f, s, y, Math.abs(a / 10) + Math.abs(f) * 0.5 + Math.abs(s) * 0.7 + Math.abs(y) * 0.6]);

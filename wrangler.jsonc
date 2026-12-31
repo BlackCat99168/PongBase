@@ -1,0 +1,9 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  // Must match the Worker name in the Cloudflare dashboard
+  "name": "pongbase",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": true,
+  // Static page only, written by `npm run build`
+  "assets": { "directory": "./dist/site" }
+}

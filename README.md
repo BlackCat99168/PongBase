@@ -48,3 +48,7 @@ npm install
 npm test
 npm run build      # 產生 dist/PongBase.html
 ```
+
+## 部署到 Cloudflare
+
+`wrangler.jsonc` 設定 Cloudflare Workers 只提供 `dist/site` 裡的遊戲頁面，不會公開其他檔案。在 Cloudflare 連結這個 repository 時，Worker 名稱填 `pongbase`，Build command 填 `npm run build`，Deploy command 填 `npx wrangler deploy`。之後每次推送到 `main` 都會自動重新部署。

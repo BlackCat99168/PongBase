@@ -4,7 +4,7 @@ import * as R from './rules.js';
 import { View, TEAM } from './view.js';
 import { AI, LEVELS } from './ai.js';
 import { swipe, extend, drag } from './gesture.js';
-import { racketFrom, velocity, ASSIST, CHARGE, FULL } from './racket.js';
+import { racketFrom, velocity, swiped, ASSIST, SWIPE, FACES, CHARGE, FULL } from './racket.js';
 import { SLOW } from './engine.js';
 import { aim } from './physics.js';
 import { L, lang, setLang, pick, translatePage } from './text.js';
@@ -22,7 +22,7 @@ const SAVE = 'pongbase-game';
 
 let g = R.newGame(), pitch, state = 'title', wait = 0, wide = false, wideIn = 0, last = 0, result = null, muted = false;
 let mode = 'solo', ai = null;           // 'solo' is you against the computer, 'two' is two players on one keyboard
-const prefs = { level: 'easy', assist: 'beginner', sens: 1, lang: 'zh', done: [] };
+const prefs = { level: 'easy', assist: 'beginner', control: 'stick', face: 'mid', sens: 1, lang: 'zh', done: [] };
 let lesson = null;                      // the tutorial level being played, see 'tutorial' below
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('pongbase-prefs'))); } catch { /* first visit */ }
 if (!['easy', 'normal', 'hard'].includes(prefs.level)) prefs.level = 'easy';
@@ -30,6 +30,8 @@ if (!Array.isArray(prefs.done)) prefs.done = [];
 setLang(prefs.lang);
 prefs.assist = { high: 'amateur', low: 'expert', off: 'master' }[prefs.assist] || prefs.assist;      // the names used before there were four levels
 if (!ASSIST[prefs.assist]) prefs.assist = 'beginner';
+if (prefs.control !== 'swipe') prefs.control = 'stick';
+if (!FACES[prefs.face]) prefs.face = 'mid';
 const keepPrefs = () => { try { localStorage.setItem('pongbase-prefs', JSON.stringify(prefs)); } catch { /* private window */ } };
 const phone = matchMedia('(pointer: coarse)').matches;
 let eye = null, spot = null, stroke = null, shot = null, keyStick = false;   // where the finger placed the racket, live swipe, swing waiting to be used
@@ -102,7 +104,10 @@ function drawHints() {
     if (mode === 'solo') {
       rows = pitching && ph === 'ready' ? ['Tap where you want to serve from'] : pitching && (ph === 'toss' || ph === 'fault') ? ['Longer hold is faster, and riskier. Press higher or lower to set where you hit it'] : pitching ? ['Hold where the ball will be, let go to return it'] : ['Longer hold is faster. Drag an arrow for spin. Keep holding to let it pass'];
       rows = rows.map(r => L(r));
-      if (pitching && ph === 'ready') head = 'Tap to toss the ball'; else if (pitching && ph === 'toss') head = 'Let go when the ring closes'; else if (pitching) head = 'Fielding'; else head = ph === 'ready' ? 'Batting' : 'Hold the ring, let go as it closes';
+      if (simple()) {
+        rows = [L(pitching && ph === 'ready' ? 'Tap where you want to serve from' : pitching && (ph === 'toss' || ph === 'fault') ? 'Swipe through the ball when its ring turns yellow. Faster is harder, higher contact is softer' : pitching ? 'Swipe up through the ball after it bounces. Gentle is enough' : 'Swipe through the ball after it bounces. It goes the way you swipe, and faster is harder')];
+        head = pitching && ph === 'ready' ? 'Tap to toss the ball' : pitching && ph === 'toss' ? 'Swipe up to serve' : pitching ? 'Fielding' : ph === 'ready' ? 'Batting' : 'Swipe through the ball';
+      } else if (pitching && ph === 'ready') head = 'Tap to toss the ball'; else if (pitching && ph === 'toss') head = 'Let go when the ring closes'; else if (pitching) head = 'Fielding'; else head = ph === 'ready' ? 'Batting' : 'Hold the ring, let go as it closes';
     }
     if (lesson?.steps.length) { head = pick(lesson.demo && lesson.said ? lesson.said : stepNow().say); rows = lesson.demo ? [L('Watch the finger, the stick and the ring.')] : lesson.fb ? [lesson.fb] : []; }
     const html = `<b><i style="background:${TEAM[p]}"></i>${L(NAMES[p])}</b><strong>${L(head)}</strong><p>${rows.map(r => `<span>${r}</span>`).join('')}</p>`, e = $('hint' + p);
@@ -155,7 +160,7 @@ function newPitch(resetSpots) {
   if (old && !resetSpots) { pitch.bat.x = old.bat.x; if (mode !== 'solo') pitch.bat.z = old.bat.z; pitch.field.x = Math.max(-0.7, Math.min(0.7, old.field.x)); }
   view.path.length = 0; result = null; placeTokens(); drawScore(); if (lesson?.steps.length) drillPitch();
 }
-function startHalf() { view.setTeams(R.batter(g)); placeTokens(); newPitch(true); view.cut(); drawHints(); }
+function startHalf() { setControl(); rub = null; view.setTeams(R.batter(g)); placeTokens(); newPitch(true); view.cut(); drawHints(); }
 function show(id) { for (const s of ['title', 'lessons', 'lesson', 'swap', 'paused', 'final']) $(s).hidden = s !== id; document.body.dataset.screen = id || 'play'; if (id) $(id).querySelector('button')?.focus({ preventScroll: true }); }
 function begin(saved, m = mode, level = null) {
   lesson = level; document.body.classList.remove('wide'); if (level) document.body.dataset.lesson = level.steps.length ? 'drill' : 'game'; else delete document.body.dataset.lesson;
@@ -183,6 +188,7 @@ addEventListener('keydown', e => {
   if (state !== 'play') return;
   if (mode === 'solo' && KEYS[1][e.code]) { e.preventDefault(); return; }
   if (mode === 'solo' && (e.code === 'KeyF' || e.code === 'KeyG')) return;
+  if (simple() && !e.repeat) { const f = { KeyW: 'close', KeyS: 'open', KeyA: 'left', KeyD: 'right', Space: 'mid' }[e.code]; if (f) { e.preventDefault(); setFace(f); return; } }
   if (mode === 'solo' && e.code === 'Space') { e.preventDefault(); if (!e.repeat) switchHand(); return; }
   if (mode === 'solo' && (e.code === 'KeyQ' || e.code === 'KeyE')) { setPan((view.pan || 0) + (e.code === 'KeyQ' ? -0.25 : 0.25)); return; }
   KEYS.forEach((map, p) => { const k = map[e.code]; if (!k) return; e.preventDefault(); if (!held[p][k]) { held[p][k] = true; if (k === 'a' || k === 'b') pressed[p][k] = true; } });
@@ -208,6 +214,51 @@ function switchHand() { stick.hand = stick.hand === 'fore' ? 'back' : 'fore'; sh
 function showHand() { $('cap').textContent = L(stick.hand === 'fore' ? 'FH' : 'BH'); stickEl.setAttribute('aria-label', L(stick.hand === 'fore' ? 'Forehand' : 'Backhand')); }
 stickEl.addEventListener('pointerup', e => { if (stick.id === e.pointerId && stick.tap && now(e) - stick.tap.t < 240 && state === 'play') switchHand(); });
 
+// ---------- simple controls: five set faces and a swipe through the ball ----------
+// The tutorial teaches the stick, so it always uses the full controls.
+const simple = () => mode === 'solo' && !lesson && prefs.control === 'swipe';
+let rub = null, ballAt = null;          // the finger's recent path, and where the ball was on the screen a frame ago
+const TAIL = 130;                       // ms of the path that still counts, so the ball may also run into it
+function setControl() { const s = simple(); document.body.dataset.control = s ? 'swipe' : 'stick'; if (!s) rub = ballAt = null; }
+function setFace(f) { prefs.face = f; keepPrefs(); showFace(); try { navigator.vibrate?.(8); } catch { /* not supported */ } }
+function showFace() { for (const b of $('faces').children) b.setAttribute('aria-checked', b.dataset.face === prefs.face); }
+for (const b of $('faces').children) { b.addEventListener('pointerdown', e => { e.preventDefault(); setFace(b.dataset.face); }); b.addEventListener('click', () => { if (prefs.face !== b.dataset.face) setFace(b.dataset.face); b.blur(); }); }
+function rubDown(e) {
+  rub = { id: e.pointerId, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+  if (R.fielder(g) === 0 && pitch.phase === 'ready') { spot = view.locate(pitch, me(), e.clientX, e.clientY); pressed[0].a = true; } else view.unzoom();
+}
+function rubMove(e) { for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) rub.pts.push({ x: q.clientX, y: q.clientY, t: performance.now() }); if (rub.pts.length > 80) rub.pts.splice(0, 40); }
+const near = (p, a, b) => { const x = b.x - a.x, y = b.y - a.y, k = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1))); return Math.hypot(p.x - a.x - x * k, p.y - a.y - y * k); };
+// Has the finger passed over the ball? Then this is the stroke.
+function swipeHit() {
+  const box = ink.getBoundingClientRect(), [bx, by] = view.onScreen(me().role, pitch.ball), b = { x: bx + box.left, y: by + box.top }, was = ballAt || b; ballAt = b;
+  if (!rub || wide || !pitch.open(me())) return null;
+  const t = performance.now(), pts = rub.pts.filter(q => t - q.t < TAIL), end = pts[pts.length - 1]; if (pts.length < 2) return null;
+  const from = pts.find(q => end.t - q.t < 80) || pts[0], first = from === end ? pts[pts.length - 2] : from, dx = end.x - first.x, dy = first.y - end.y; if (Math.hypot(dx, dy) < 12) return null;      // resting on the ball is not a swing
+  let d = 1e9; for (let i = 1; i < pts.length; i++) for (const q of [b, { x: (b.x + was.x) / 2, y: (b.y + was.y) / 2 }]) d = Math.min(d, near(q, pts[i - 1], pts[i]));
+  const help = SWIPE[prefs.assist]; if (d > help.reach) return null;
+  const ms = Math.max(16, end.t - first.t), serve = pitch.phase === 'toss', s = swiped(prefs.face, dx / ms, dy / ms, serve, prefs.sens), r = racketFrom(s.stick, s.v, serve);
+  rub.hit = { t, x: b.x - box.left, y: b.y - box.top, k: s.k }; spot = null;
+  return { off: d / help.reach, shot: () => ({ r, assist: serve ? help.serve : help.hit }) };
+}
+function simpleInput(i) {
+  const p = me(), b = pitch.ball, c = pitch.live(p) || p.role === 'bat' && pitch.phase === 'serve' && b.z > 0 ? pitch.crossing(p) || b : null;
+  if (c) { spot = { x: c.x, y: c.y, z: p.role === 'bat' ? 1.85 : -1.75 }; const w = c.x * p.face, to = Math.abs(w) > 0.8 ? Math.sign(w) * Math.min(1, (Math.abs(w) - 0.8) * 1.2) : 0; view.pan = (view.pan || 0) + (to - (view.pan || 0)) * 0.12; }      // the player and the picture follow a wide ball by themselves
+  const f = FACES[prefs.face];
+  return { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, swipe: true, assist: prefs.assist, at: spot, eye: view.cams.bat.position, stick: { x: f.x, y: f.y, hand: 'fore' }, hit: swipeHit() };
+}
+function drawRub() {
+  const p = me(), t = performance.now(), c = pitch.phase === 'toss' && p.role === 'field' || p.role === 'bat' && pitch.phase === 'serve' && pitch.ball.z > -0.4 || p.role === 'field' && pitch.phase === 'return';
+  pen.lineCap = pen.lineJoin = 'round';
+  // the ball's target: thin while it cannot be hit yet, thick and yellow when it can
+  if (c && !wide) { const [x, y] = view.onScreen(p.role, pitch.ball), on = pitch.open(p); pen.globalAlpha = on ? 1 : 0.55; pen.strokeStyle = on ? '#ffe14a' : '#fff'; pen.lineWidth = on ? 5 : 2; pen.beginPath(); pen.arc(x, y, SWIPE[prefs.assist].reach * 0.62, 0, 7); pen.stroke(); }
+  if (!rub) { pen.globalAlpha = 1; return; }
+  const box = ink.getBoundingClientRect(), pts = rub.pts.filter(q => t - q.t < 260);
+  for (let i = 1; i < pts.length; i++) { const a = 1 - (t - pts[i].t) / 260; pen.globalAlpha = a; pen.strokeStyle = '#ffe14a'; pen.lineWidth = 3 + 9 * a; pen.beginPath(); pen.moveTo(pts[i - 1].x - box.left, pts[i - 1].y - box.top); pen.lineTo(pts[i].x - box.left, pts[i].y - box.top); pen.stroke(); }
+  if (rub.hit) { const a = 1 - (t - rub.hit.t) / 380; if (a > 0) { pen.globalAlpha = a; pen.strokeStyle = rub.hit.k >= 1 ? '#ff5a3d' : '#fff'; pen.lineWidth = 6; pen.beginPath(); pen.arc(rub.hit.x, rub.hit.y, 20 + (1 - a) * (30 + 50 * rub.hit.k), 0, 7); pen.stroke(); } }
+  pen.globalAlpha = 1;
+}
+
 // View slider: stays where it is put, so the thumb can go back to the stick. Each new pitch starts centred.
 const look = $('look');
 function setPan(v) { view.pan = Math.abs(v) < 0.08 ? 0 : Math.max(-1, Math.min(1, v)); $('eye').style.left = `${50 + view.pan * 50}%`; look.setAttribute('aria-valuenow', Math.round(view.pan * 100)); }
@@ -219,8 +270,9 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.ad
 const me = () => R.batter(g) === 0 ? pitch.bat : pitch.field;
 const charge = () => stroke && !stroke.done && !stroke.toss ? Math.min(1, stroke.held / CHARGE) : 0;
 pad.addEventListener('pointerdown', e => {
-  if (state !== 'play' || mode !== 'solo' || lesson?.demo || stroke && !stroke.done && now(e) - stroke.last < 500) return;   // one finger at a time, but never get stuck on a lost one
+  if (state !== 'play' || mode !== 'solo' || lesson?.demo || !simple() && stroke && !stroke.done && now(e) - stroke.last < 500) return;   // one finger at a time, but never get stuck on a lost one
   e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+  if (simple()) return rubDown(e);
   fingerDown(e.clientX, e.clientY, e.pointerId, now(e));
 });
 // The three things a finger does. The tutorial's demonstration plays through these too.
@@ -230,6 +282,7 @@ function fingerDown(x, y, id, t) {
   if (R.fielder(g) === 0 && pitch.phase === 'ready') stroke.toss = true;      // this touch picks where to serve from and tosses the ball
 }
 pad.addEventListener('pointermove', e => {
+  if (simple()) { if (rub?.id === e.pointerId && (e.pointerType !== 'mouse' || e.buttons)) rubMove(e); return; }
   if (!stroke || stroke.id !== e.pointerId || stroke.done) return;
   extend(stroke, e.clientX, e.clientY);
   stroke.last = now(e);
@@ -269,6 +322,7 @@ function drawEdge(w) {
 function drawInk() {
   const w = ink.clientWidth, h = ink.clientHeight; if (ink.width !== w || ink.height !== h) { ink.width = w; ink.height = h; }
   pen.clearRect(0, 0, w, h); if (state !== 'play' || mode !== 'solo') return;
+  if (simple()) { drawEdge(w); return drawRub(); }
   if (!stroke || stroke.done) drawEdge(w);
   if (!stroke) return;
   const fade = stroke.done ? 1 - (performance.now() - stroke.end) / 650 : 1; if (fade <= 0 || stroke.toss && !lesson?.demo) return;
@@ -297,6 +351,7 @@ function input(p, dt) {
   if (p === 1 && lesson?.steps.length && (R.batter(g) === 1 || pitch.phase === 'return')) return { x: 0, y: 0, a: false, b: false, phys: true };   // the machine only serves
   if (p === 1 && ai) return ai.input(pitch, R.batter(g) === 1 ? pitch.bat : pitch.field, dt);
   const i = keys(p); if (mode !== 'solo') return i;
+  if (simple()) return simpleInput(i);
   if (stick.id == null && (i.x || i.y || keyStick)) { const k = 0.7 / Math.max(1, Math.hypot(i.x, i.y)); setStick(i.x * k, i.y * k); keyStick = !!(i.x || i.y); }   // W A S D work the stick on a computer, short of the rim
   const o = { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, assist: helpNow(), at: spot, eye: stroke?.done && eye || view.cams.bat.position, stick, charge: charge() }; if (shot) { o.a = true; o.shot = shot; shot = null; } return o;
 }
@@ -305,7 +360,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   if (state === 'play') tick(dt);
-  view.inset = mode === 'solo' && innerHeight > 500 ? 110 : 0; view.holding = !!stroke && !stroke.done; view.pull = { beginner: 60, amateur: 60, expert: 35, master: 0 }[helpNow()]; view.guide = mode === 'solo' && helpNow() !== 'master'; drawInk();
+  view.inset = mode === 'solo' && innerHeight > 500 ? 110 : 0; view.swipe = simple(); view.holding = !view.swipe && !!stroke && !stroke.done; view.pull = { beginner: 60, amateur: 60, expert: 35, master: 0 }[helpNow()]; view.guide = mode === 'solo' && helpNow() !== 'master'; drawInk();
   view.render(pitch, state === 'paused' ? 0 : dt, state === 'title' ? 'title' : wide ? 'wide' : mode === 'solo' ? 'solo' : 'split', R.batter(g) === 0 ? 'bat' : 'field');
 }
 function tick(dt) {
@@ -445,7 +500,8 @@ function boot(kept) {
   for (const r of document.querySelectorAll('[name=lang]')) { r.checked = r.value === lang; r.addEventListener('change', () => { prefs.lang = r.value; keepPrefs(); setLang(r.value); retext(); }); }
   for (const r of document.querySelectorAll('[name=level]')) { r.checked = r.value === prefs.level; r.addEventListener('change', () => { prefs.level = r.value; keepPrefs(); }); }
   for (const r of document.querySelectorAll('[data-pref=assist]')) { r.checked = r.value === prefs.assist; r.addEventListener('change', () => { prefs.assist = r.value; keepPrefs(); for (const q of document.querySelectorAll('[data-pref=assist]')) q.checked = q.value === prefs.assist; if (state === 'paused' && pitch.phase === 'ready') pitch.slow = ASSIST[prefs.assist].slow; }); }
-  $('sens').value = prefs.sens; $('sens').addEventListener('input', () => { prefs.sens = +$('sens').value; keepPrefs(); });
+  for (const r of document.querySelectorAll('[data-pref=control]')) { r.checked = r.value === prefs.control; r.addEventListener('change', () => { prefs.control = r.value; keepPrefs(); for (const q of document.querySelectorAll('[data-pref=control]')) q.checked = q.value === prefs.control; spot = stroke = shot = null; setStick(0, 0); setPan(0); stick.hand = 'fore'; showHand(); setControl(); drawHints(); }); }
+  showFace(); $('sens').value = prefs.sens; $('sens').addEventListener('input', () => { prefs.sens = +$('sens').value; keepPrefs(); });
   $('two').hidden = $('twoKeys').hidden = phone;
   retext(); startHalf(); show('title'); document.fonts?.load('72px Graduate').then(drawScore, () => {}); requestAnimationFrame(frame);
 }

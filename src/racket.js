@@ -61,12 +61,31 @@ export const ASSIST = {
   expert: { slow: 0.7, pitch: 9.3, phi: 5.3, yaw: 9.3, S: 0.133, glide: 0.067, touch: 0.16 },
   master: { slow: 1, pitch: 0, phi: 0, yaw: 0, S: 0, glide: 0, touch: 0.16 },
 };
+// The simple controls: five set faces instead of the stick, and a swipe through the ball instead of a timed release.
+// x, y: the stick position each face stands for. brush: how much of the swing goes up (+) or down (-) across the ball.
+export const FACES = {
+  mid: { x: 0, y: 0, brush: 0.2 }, close: { x: 0, y: 0.55, brush: 0.45 }, open: { x: 0, y: -0.5, brush: -0.25 },
+  left: { x: 0.5, y: 0, brush: 0.2 }, right: { x: -0.5, y: 0, brush: 0.2 },
+};
+// Set faces cannot be fine-tuned by hand, so nobody gets less correction than an amateur. reach: how close the swipe must pass, px.
+const SERVE_HELP = { pitch: 45, phi: 25, yaw: 12, S: 0.3 };
+export const SWIPE = {
+  beginner: { hit: 'beginner', serve: SERVE_HELP, reach: 56 }, amateur: { hit: 'amateur', serve: ASSIST.beginner, reach: 46 },
+  expert: { hit: 'amateur', serve: ASSIST.beginner, reach: 38 }, master: { hit: 'amateur', serve: ASSIST.beginner, reach: 30 },
+};
+export const FLICK = 1.8;               // finger speed for a full swing, px per ms
+// right, up: finger velocity in px per ms. Up the screen is forward, so the ball goes the way the finger went.
+export function swiped(face, right, up, serve, sens = 1) {
+  const f = FACES[face], n = Math.hypot(right, up) || 1, k = Math.min(1, n * sens / FLICK), S = serve ? 2.4 + 5 * k : 1.5 + 7 * k;
+  const fwd = Math.max(serve ? 2.4 : 1.5, S * up / n);      // pulling back is a soft touch, not a swing the wrong way
+  return { v: { fwd, right: S * right / n * 0.6, up: fwd * f.brush }, stick: { x: f.x, y: f.y, hand: 'fore' }, k };
+}
 // Candidate nudges, smallest first, so the player's own stroke is kept whenever it works.
 const NUDGES = [];
 for (let a = -10; a <= 10; a++) for (const f of [0, -0.5, 0.5, -1, 1]) for (const s of [0, -0.5, -1]) for (const y of [0, -0.5, 0.5, -1, 1]) NUDGES.push([a / 10, f, s, y, Math.abs(a / 10) + Math.abs(f) * 0.5 + Math.abs(s) * 0.7 + Math.abs(y) * 0.6]);
 NUDGES.sort((a, b) => a[4] - b[4]);
 export function assist(b, r, p, serve, level, sponge, share = 1) {
-  const k = ASSIST[level]; if (!k || !k.pitch) return r;
+  const k = level?.pitch ? level : ASSIST[level]; if (!k || !k.pitch) return r;
   let best = r, score = 1e9, tries = 0;
   for (const [a, f, s, y, c] of NUDGES) {
     const q = { ...r, pitch: r.pitch + a * k.pitch * share, phi: r.phi + f * k.phi * share, yaw: r.yaw + y * k.yaw * share, S: r.S > 0 ? r.S * (1 + s * (serve ? k.S * 0.55 : k.S) * share) : r.S };       // a hard serve stays hard, and stays a risk

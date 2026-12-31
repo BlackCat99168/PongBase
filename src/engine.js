@@ -51,7 +51,7 @@ export class Pitch {
   control(p, i, g) {
     const serving = p.role === 'field' && (this.phase === 'ready' || this.phase === 'toss');
     p.cool = Math.max(0, p.cool - g);
-    p.hold = i; p.touch = !!i.touch; p.sweeps = p.touch && p.role === 'bat'; p.phys = !!i.phys; p.level = i.assist || null;
+    p.hold = i; p.touch = !!i.touch; p.sweeps = p.touch && p.role === 'bat' && !i.swipe; p.phys = !!i.phys; p.level = i.assist || null;
     if (serving && this.phase === 'toss' && i.at?.serve && i.at !== this.tossAt) this.aimToss(i.at);
     if (i.stick) { p.tilt = hold(i.stick, serving); p.hand = i.stick.hand; } else if (i.hand) p.hand = i.hand;
     const speed = p.role === 'field' && this.phase === 'return' ? CHASE : MOVE;
@@ -72,6 +72,7 @@ export class Pitch {
         p.z = p.role === 'bat' ? clamp(p.z, 1.1, 2.6) : clamp(p.z, -3.2, p.phys ? -1.1 : -1.5);
       }
     }
+    if (i.hit) this.direct(p, i.hit);
     if (i.a || i.b) this.press(p, i.b ? 1 : 0, serving, i.shot);
   }
 
@@ -100,6 +101,20 @@ export class Pitch {
   aimToss(at) {
     this.tossAt = at; const b = this.ball, t = 0.08, v = b.vy - 9.81 * t, y = b.y + b.vy * t - 9.81 * t * t / 2;
     this.tossY = at.y = Math.max(SERVE_LOW, Math.min(at.y, SERVE_HIGH, v < 0 ? y : 9));
+  }
+  // Simple controls: the finger has just passed over the ball, so the racket is on it now. off: 0 through the middle, 1 at the edge.
+  open(p) {
+    const b = this.ball; if (p.hit) return false;
+    if (p.role === 'field' && this.phase === 'toss') return b.vy < 0 && b.y < SERVE_HIGH && b.y > T.y;
+    if (this.live(p) && b.vy > 0 && b.y < T.y + 0.22) return false;      // straight off the table it is too low to clear the net, so let it rise first
+    return this.live(p) && (p.role === 'bat' || b.y < 1.95 && b.y > 0.2 && b.z > -3.3);
+  }
+  direct(p, { shot, off }) {
+    if (!this.open(p)) return;
+    const b = this.ball; p.swing = SWEET; p.hit = true; p.glide = null; p.shot = shot; p.x = b.x; p.y = b.y; this.emit('swing', p);
+    if (this.phase === 'toss') return this.racketServe(p, shot, 0);
+    p.tip = { x: b.x, y: b.y, z: b.z };
+    if (this.swingRacket(p, shot, 0, off * 0.8, false)) this.struck(p, off * 0.59);
   }
   // Seconds from now until the falling ball passes tossY (negative once it has passed).
   tossDue() {

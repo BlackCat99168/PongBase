@@ -69,7 +69,7 @@ test('the racket obeys contact physics', () => {
   assert.ok(hit({}, flat, 200).vy > 0.5, 'incoming topspin climbs off the racket'); assert.ok(hit({}, flat, -200).vy < -0.5, 'incoming backspin dives');
   const b = ball(0, 1, 1.8, 0, 0, 4); assert.equal(strike(b, { x: 0, y: 0, z: 6 }, flat), false, 'a racket moving away never touches it');
 });
-import { racketFrom, velocity, vectors, hold } from '../src/racket.js';
+import { racketFrom, velocity, vectors, hold, swiped, SWIPE, FACES } from '../src/racket.js';
 test('the stick tilts the racket as described', () => {
   const p = { role: 'bat', face: 1 }, b = ball(0, 0.95, 1.8, 0, 0, 4, 100), v = { fwd: 5, up: 1.5, right: 0 }, at = (x, y) => racketFrom({ x, y }, v, false);
   const off = (x, y) => { const c = { ...b }, { V, n } = vectors(at(x, y), p); strike(c, V, n); return c; };
@@ -151,4 +151,16 @@ test('the height of the press sets the height of the serve', () => {
 test('a press above a ball that is already falling takes it as high as it still can', () => {
   const P = new Pitch(() => {}, () => 0.5), o = { touch: true, phys: true, x: 0, y: 0, at: { x: 0, y: 1.3, z: -1.6, serve: true } }; P.phase = 'toss'; P.ball.y = 1.1; P.ball.vy = -2; P.update(1 / 240, { x: 0, y: 0 }, o);
   assert.ok(P.tossY > 0.85 && P.tossY < 1 && P.cue(P.field) > 0);
+});
+
+test('a swipe sends the racket the way the finger went', () => {
+  const up = swiped('mid', 0, 1, false).v, fast = swiped('mid', 0, 2, false).v, side = swiped('mid', 1, 1, false).v, back = swiped('mid', 0, -2, false).v;
+  assert.ok(fast.fwd > up.fwd && up.right === 0 && side.right > 1 && swiped('mid', -1, 1, false).v.right < -1); assert.ok(back.fwd > 0 && back.fwd < 2, 'pulling back is only a soft touch');
+  assert.ok(swiped('close', 0, 1, false).v.up > up.up && swiped('open', 0, 1, false).v.up < 0);
+});
+test('a swipe hits the ball only after its bounce, and a toss only as it falls', () => {
+  const go = (far, vy, phase, role) => { const P = new Pitch(() => {}, () => 0.5); P.phase = phase; P.far = far; P.near = 1; Object.assign(P.ball, ball(0, 1.05, role === 'bat' ? 1 : -1.6, 0, vy, role === 'bat' ? 4 : 0)); const s = swiped('mid', 0, 0.8, phase === 'toss');
+    const o = { x: 0, y: 0, touch: true, phys: true, swipe: true, assist: 'beginner', hit: { off: 0.2, shot: () => ({ r: racketFrom(s.stick, s.v, phase === 'toss'), assist: SWIPE.beginner[phase === 'toss' ? 'serve' : 'hit'] }) } }, idle = { x: 0, y: 0 };
+    P.update(1 / 240, role === 'bat' ? o : idle, role === 'bat' ? idle : o); return P.phase; };
+  assert.equal(go(0, 0, 'serve', 'bat'), 'serve'); assert.equal(go(1, 0, 'serve', 'bat'), 'return'); assert.equal(go(0, 1, 'toss', 'field'), 'toss'); assert.equal(go(0, -2, 'toss', 'field'), 'serve');
 });

@@ -310,7 +310,7 @@ export class View {
 
   ringFor(p, pitch, k, on) {
     const [a, b] = this.rings[k], show = v => { a.visible = b.visible = v; };
-    const cue = on && !(p.touch && this.holding) ? pitch.cue(p) : null; show(false);
+    const cue = on && !this.swipe && !(p.touch && this.holding) ? pitch.cue(p) : null; show(false);
     if (cue == null || cue > 0.45 || cue < -0.09) return;
     let x, y, z;
     if (p.role === 'field' && pitch.phase === 'toss') { x = pitch.ball.x; y = pitch.tossY; z = pitch.ball.z; }

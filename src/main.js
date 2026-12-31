@@ -105,7 +105,7 @@ function drawHints() {
       rows = pitching && ph === 'ready' ? ['Tap where you want to serve from'] : pitching && (ph === 'toss' || ph === 'fault') ? ['Longer hold is faster, and riskier. Press higher or lower to set where you hit it'] : pitching ? ['Hold where the ball will be, let go to return it'] : ['Longer hold is faster. Drag an arrow for spin. Keep holding to let it pass'];
       rows = rows.map(r => L(r));
       if (simple()) {
-        rows = [L(pitching && ph === 'ready' ? 'Tap where you want to serve from' : pitching && (ph === 'toss' || ph === 'fault') ? 'Swipe through the ball when its ring turns yellow. Faster is harder, higher contact is softer' : pitching ? 'Swipe up through the ball after it bounces. Gentle is enough' : 'Swipe through the ball after it bounces. It goes the way you swipe, and faster is harder')];
+        rows = [L(pitching && ph === 'ready' ? 'Tap where you want to serve from' : pitching && (ph === 'toss' || ph === 'fault') ? 'Press again, and swipe up through the ball when its ring turns yellow. Lower contact is faster' : pitching ? 'Press where the ball will be, then swipe up through it. Gentle is enough' : 'Press where the ball will be, then swipe through it. The racket starts at your finger')];
         head = pitching && ph === 'ready' ? 'Tap to toss the ball' : pitching && ph === 'toss' ? 'Swipe up to serve' : pitching ? 'Fielding' : ph === 'ready' ? 'Batting' : 'Swipe through the ball';
       } else if (pitching && ph === 'ready') head = 'Tap to toss the ball'; else if (pitching && ph === 'toss') head = 'Let go when the ring closes'; else if (pitching) head = 'Fielding'; else head = ph === 'ready' ? 'Batting' : 'Hold the ring, let go as it closes';
     }
@@ -160,7 +160,7 @@ function newPitch(resetSpots) {
   if (old && !resetSpots) { pitch.bat.x = old.bat.x; if (mode !== 'solo') pitch.bat.z = old.bat.z; pitch.field.x = Math.max(-0.7, Math.min(0.7, old.field.x)); }
   view.path.length = 0; result = null; placeTokens(); drawScore(); if (lesson?.steps.length) drillPitch();
 }
-function startHalf() { setControl(); rub = null; view.setTeams(R.batter(g)); placeTokens(); newPitch(true); view.cut(); drawHints(); }
+function startHalf() { setControl(); rub = null; view.hand = { ...HOME[R.batter(g) === 0 ? 'bat' : 'field'] }; view.setTeams(R.batter(g)); placeTokens(); newPitch(true); view.cut(); drawHints(); }
 function show(id) { for (const s of ['title', 'lessons', 'lesson', 'swap', 'paused', 'final']) $(s).hidden = s !== id; document.body.dataset.screen = id || 'play'; if (id) $(id).querySelector('button')?.focus({ preventScroll: true }); }
 function begin(saved, m = mode, level = null) {
   lesson = level; document.body.classList.remove('wide'); if (level) document.body.dataset.lesson = level.steps.length ? 'drill' : 'game'; else delete document.body.dataset.lesson;
@@ -217,44 +217,60 @@ stickEl.addEventListener('pointerup', e => { if (stick.id === e.pointerId && sti
 // ---------- simple controls: five set faces and a swipe through the ball ----------
 // The tutorial teaches the stick, so it always uses the full controls.
 const simple = () => mode === 'solo' && !lesson && prefs.control === 'swipe';
-let rub = null, ballAt = null;          // the finger's recent path, and where the ball was on the screen a frame ago
-const TAIL = 130;                       // ms of the path that still counts, so the ball may also run into it
+let rub = null, ballAt = null;          // the press being swung, and where the ball was on the screen a frame ago
+const SWUNG = 300, START = 12;          // a swing starts once the finger has moved this many px, and lasts this many ms
+const HOME = { bat: { x: 0.3, y: 0.98, z: 1.85 }, field: { x: -0.3, y: 0.98, z: -1.75 } };      // where the racket waits before the first press
 function setControl() { const s = simple(); document.body.dataset.control = s ? 'swipe' : 'stick'; if (!s) rub = ballAt = null; }
 function setFace(f) { prefs.face = f; keepPrefs(); showFace(); try { navigator.vibrate?.(8); } catch { /* not supported */ } }
 function showFace() { for (const b of $('faces').children) b.setAttribute('aria-checked', b.dataset.face === prefs.face); }
 for (const b of $('faces').children) { b.addEventListener('pointerdown', e => { e.preventDefault(); setFace(b.dataset.face); }); b.addEventListener('click', () => { if (prefs.face !== b.dataset.face) setFace(b.dataset.face); b.blur(); }); }
+// The racket is put where the finger presses, and swings with it. One press is one swing: to swing again, press again.
 function rubDown(e) {
-  rub = { id: e.pointerId, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
-  if (R.fielder(g) === 0 && pitch.phase === 'ready') { spot = view.locate(pitch, me(), e.clientX, e.clientY); pressed[0].a = true; } else view.unzoom();
+  const t = performance.now(), toss = R.fielder(g) === 0 && pitch.phase === 'ready'; view.unzoom();
+  rub = { id: e.pointerId, x: e.clientX, y: e.clientY, at: 0, from: 0, spent: toss, pts: [{ x: e.clientX, y: e.clientY, t }] }; placeRacket();
+  if (toss) { spot = view.locate(pitch, me(), e.clientX, e.clientY); pressed[0].a = true; }
 }
-function rubMove(e) { for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) rub.pts.push({ x: q.clientX, y: q.clientY, t: performance.now() }); if (rub.pts.length > 80) rub.pts.splice(0, 40); }
-const near = (p, a, b) => { const x = b.x - a.x, y = b.y - a.y, k = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1))); return Math.hypot(p.x - a.x - x * k, p.y - a.y - y * k); };
-// Has the finger passed over the ball? Then this is the stroke.
+function rubMove(e) {
+  if (rub.up) return; const t = performance.now(); for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) rub.pts.push({ x: q.clientX, y: q.clientY, t });
+  if (!rub.from && Math.hypot(e.clientX - rub.x, e.clientY - rub.y) > START) rub.from = t;
+}
+function rubUp(e) { if (rub?.id === e.pointerId) rub.up = true; }
+function placeRacket() { const p = me(), q = rub.pts[rub.pts.length - 1]; view.hand = view.under(p.role, q.x, q.y, HOME[p.role].z); }
+// Is the racket under the finger on the ball? Both have moved since the last frame, so the way between counts too.
 function swipeHit() {
   const box = ink.getBoundingClientRect(), [bx, by] = view.onScreen(me().role, pitch.ball), b = { x: bx + box.left, y: by + box.top }, was = ballAt || b; ballAt = b;
-  if (!rub || wide || !pitch.open(me())) return null;
-  const t = performance.now(), pts = rub.pts.filter(q => t - q.t < TAIL), end = pts[pts.length - 1]; if (pts.length < 2) return null;
-  const from = pts.find(q => end.t - q.t < 80) || pts[0], first = from === end ? pts[pts.length - 2] : from, dx = end.x - first.x, dy = first.y - end.y; if (Math.hypot(dx, dy) < 12) return null;      // resting on the ball is not a swing
-  let d = 1e9; for (let i = 1; i < pts.length; i++) for (const q of [b, { x: (b.x + was.x) / 2, y: (b.y + was.y) / 2 }]) d = Math.min(d, near(q, pts[i - 1], pts[i]));
+  if (!rub) return null;
+  if (!rub.up || rub.at < rub.pts.length - 1) placeRacket();
+  const t = performance.now(), pts = rub.pts.slice(rub.at), end = pts[pts.length - 1]; rub.at = rub.pts.length - 1;
+  if (rub.from && t - rub.from > SWUNG) rub.spent = true;
+  if (!rub.from || rub.spent || rub.done || wide || !pitch.open(me())) { if (rub.up) rub.done = true; return null; }
+  if (rub.up) rub.done = true;          // lifted: this was the last stretch of the swing
+  let d = 1e9, side = 0; const n = Math.max(6, pts.length * 3);
+  for (let i = 0; i <= n; i++) { const u = i / n, f = u * (pts.length - 1), k = Math.min(pts.length - 1, Math.floor(f)), a = pts[k], c = pts[Math.min(pts.length - 1, k + 1)], x = a.x + (c.x - a.x) * (f - k), y = a.y + (c.y - a.y) * (f - k), dx = was.x + (b.x - was.x) * u - x, r = Math.hypot(dx, was.y + (b.y - was.y) * u - y); if (r < d) { d = r; side = Math.sign(dx) || 1; } }
   const help = SWIPE[prefs.assist]; if (d > help.reach) return null;
-  const ms = Math.max(16, end.t - first.t), serve = pitch.phase === 'toss', s = swiped(prefs.face, dx / ms, dy / ms, serve, prefs.sens), r = racketFrom(s.stick, s.v, serve);
-  rub.hit = { t, x: b.x - box.left, y: b.y - box.top, k: s.k }; spot = null;
-  return { off: d / help.reach, shot: () => ({ r, assist: serve ? help.serve : help.hit }) };
+  // the speed of the last moment, or of the whole swing if it has only just begun
+  let first = rub.pts.find(q => end.t - q.t < 80) || rub.pts[0]; if (end.t - first.t < 16) first = [...rub.pts].reverse().find(q => end.t - q.t >= 16) || rub.pts[0];
+  const ms = Math.max(16, end.t - first.t), serve = pitch.phase === 'toss', s = swiped(prefs.face, (end.x - first.x) / ms, (first.y - end.y) / ms, serve, prefs.sens), r = racketFrom(s.stick, s.v, serve);
+  rub.spent = true; rub.hit = { t, x: b.x - box.left, y: b.y - box.top, k: s.k };
+  return { off: side * d / help.reach, shot: () => ({ r, assist: serve ? help.serve : help.hit }) };
 }
 function simpleInput(i) {
-  const p = me(), b = pitch.ball, c = pitch.live(p) || p.role === 'bat' && pitch.phase === 'serve' && b.z > 0 ? pitch.crossing(p) || b : null;
-  if (c) { spot = { x: c.x, y: c.y, z: p.role === 'bat' ? 1.85 : -1.75 }; const w = c.x * p.face, to = Math.abs(w) > 0.8 ? Math.sign(w) * Math.min(1, (Math.abs(w) - 0.8) * 1.2) : 0; view.pan = (view.pan || 0) + (to - (view.pan || 0)) * 0.12; }      // the player and the picture follow a wide ball by themselves
-  const f = FACES[prefs.face];
-  return { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, swipe: true, assist: prefs.assist, at: spot, eye: view.cams.bat.position, stick: { x: f.x, y: f.y, hand: 'fore' }, hit: swipeHit() };
+  const p = me(), b = pitch.ball, c = pitch.live(p) || p.role === 'bat' && pitch.phase === 'serve' && b.z > 0 ? pitch.crossing(p) || b : null, hit = swipeHit();
+  // only the picture turns, only for a ball that would leave it, and never while a finger is aiming on it
+  if (c && (!rub || rub.up)) { const w = c.x * p.face, to = Math.abs(w) > 1.1 ? Math.sign(w) * Math.min(1, (Math.abs(w) - 0.7) * 1.2) : 0; view.pan = (view.pan || 0) + (to - (view.pan || 0)) * 0.12; }
+  const f = FACES[prefs.face], h = view.hand;
+  return { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, swipe: true, assist: prefs.assist, at: pitch.phase === 'ready' ? spot : { x: h.x, y: h.y, z: h.z }, eye: view.cams.bat.position, stick: { x: f.x, y: f.y, hand: 'fore' }, hit };
 }
 function drawRub() {
   const p = me(), t = performance.now(), c = pitch.phase === 'toss' && p.role === 'field' || p.role === 'bat' && pitch.phase === 'serve' && pitch.ball.z > -0.4 || p.role === 'field' && pitch.phase === 'return';
   pen.lineCap = pen.lineJoin = 'round';
   // the ball's target: thin while it cannot be hit yet, thick and yellow when it can
-  if (c && !wide) { const [x, y] = view.onScreen(p.role, pitch.ball), on = pitch.open(p); pen.globalAlpha = on ? 1 : 0.55; pen.strokeStyle = on ? '#ffe14a' : '#fff'; pen.lineWidth = on ? 5 : 2; pen.beginPath(); pen.arc(x, y, SWIPE[prefs.assist].reach * 0.62, 0, 7); pen.stroke(); }
+  if (c && !wide) { const [x, y] = view.onScreen(p.role, pitch.ball), on = pitch.open(p); pen.globalAlpha = on ? 1 : 0.55; pen.strokeStyle = on ? '#ffe14a' : '#fff'; pen.lineWidth = on ? 5 : 2; pen.beginPath(); pen.arc(x, y, 20, 0, 7); pen.stroke(); }
   if (!rub) { pen.globalAlpha = 1; return; }
-  const box = ink.getBoundingClientRect(), pts = rub.pts.filter(q => t - q.t < 260);
+  const box = ink.getBoundingClientRect(), pts = rub.pts.filter(q => t - q.t < 260), end = rub.pts[rub.pts.length - 1];
   for (let i = 1; i < pts.length; i++) { const a = 1 - (t - pts[i].t) / 260; pen.globalAlpha = a; pen.strokeStyle = '#ffe14a'; pen.lineWidth = 3 + 9 * a; pen.beginPath(); pen.moveTo(pts[i - 1].x - box.left, pts[i - 1].y - box.top); pen.lineTo(pts[i].x - box.left, pts[i].y - box.top); pen.stroke(); }
+  // how far the racket reaches around the finger. Dashed once this press has been swung.
+  if (!rub.up) { pen.globalAlpha = rub.spent ? 0.4 : 0.9; pen.strokeStyle = '#ffeecb'; pen.lineWidth = 4; pen.setLineDash(rub.spent ? [6, 8] : []); pen.beginPath(); pen.arc(end.x - box.left, end.y - box.top, SWIPE[prefs.assist].reach, 0, 7); pen.stroke(); pen.setLineDash([]); }
   if (rub.hit) { const a = 1 - (t - rub.hit.t) / 380; if (a > 0) { pen.globalAlpha = a; pen.strokeStyle = rub.hit.k >= 1 ? '#ff5a3d' : '#fff'; pen.lineWidth = 6; pen.beginPath(); pen.arc(rub.hit.x, rub.hit.y, 20 + (1 - a) * (30 + 50 * rub.hit.k), 0, 7); pen.stroke(); } }
   pen.globalAlpha = 1;
 }
@@ -288,6 +304,7 @@ pad.addEventListener('pointermove', e => {
   stroke.last = now(e);
 });
 pad.addEventListener('pointerup', e => {
+  if (simple()) return rubUp(e);
   if (!stroke || stroke.id !== e.pointerId || stroke.done) return;
   fingerUp(e.clientX, e.clientY);
 });
@@ -303,7 +320,7 @@ function fingerUp(x, y) {
   shot = () => ({ r: racketFrom(tilt, v, serve), assist: helpNow() });
 }
 const helpNow = () => lesson ? 'beginner' : prefs.assist;
-for (const t of ['pointercancel', 'lostpointercapture']) pad.addEventListener(t, e => { if (stroke?.id === e.pointerId && !stroke.done) { stroke.done = true; stroke.end = performance.now(); } });
+for (const t of ['pointercancel', 'lostpointercapture']) pad.addEventListener(t, e => { rubUp(e); if (stroke?.id === e.pointerId && !stroke.done) { stroke.done = true; stroke.end = performance.now(); } });
 // iOS starts its long-press selection and magnifier from touchstart, whatever the styles and pointer events say,
 // so touches are claimed here. Buttons keep theirs, or they would stop clicking; menus keep theirs, so they can scroll.
 const claim = e => { if (state === 'play' && !e.target.closest?.('button') && e.cancelable) e.preventDefault(); };
@@ -360,7 +377,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   if (state === 'play') tick(dt);
-  view.inset = mode === 'solo' && innerHeight > 500 ? 110 : 0; view.swipe = simple(); view.holding = !view.swipe && !!stroke && !stroke.done; view.pull = { beginner: 60, amateur: 60, expert: 35, master: 0 }[helpNow()]; view.guide = mode === 'solo' && helpNow() !== 'master'; drawInk();
+  view.inset = mode === 'solo' && innerHeight > 500 ? 110 : 0; view.swipe = simple(); view.own = me().role; view.holding = !view.swipe && !!stroke && !stroke.done; view.pull = { beginner: 60, amateur: 60, expert: 35, master: 0 }[helpNow()]; view.guide = mode === 'solo' && helpNow() !== 'master'; drawInk();
   view.render(pitch, state === 'paused' ? 0 : dt, state === 'title' ? 'title' : wide ? 'wide' : mode === 'solo' ? 'solo' : 'split', R.batter(g) === 0 ? 'bat' : 'field');
 }
 function tick(dt) {

@@ -61,17 +61,17 @@ export const ASSIST = {
   expert: { slow: 0.7, pitch: 9.3, phi: 5.3, yaw: 9.3, S: 0.133, glide: 0.067, touch: 0.16 },
   master: { slow: 1, pitch: 0, phi: 0, yaw: 0, S: 0, glide: 0, touch: 0.16 },
 };
-// The simple controls: five set faces instead of the stick, and a swipe through the ball instead of a timed release.
+// The simple controls: five set faces instead of the stick, and a racket that sits where the finger presses and swings with it.
 // x, y: the stick position each face stands for. brush: how much of the swing goes up (+) or down (-) across the ball.
 export const FACES = {
   mid: { x: 0, y: 0, brush: 0.2 }, close: { x: 0, y: 0.55, brush: 0.45 }, open: { x: 0, y: -0.5, brush: -0.25 },
   left: { x: 0.5, y: 0, brush: 0.2 }, right: { x: -0.5, y: 0, brush: 0.2 },
 };
-// Set faces cannot be fine-tuned by hand, so nobody gets less correction than an amateur. reach: how close the swipe must pass, px.
+// Set faces cannot be fine-tuned by hand, so nobody gets less correction than an amateur. reach: how far from the finger the racket still touches the ball, px.
 const SERVE_HELP = { pitch: 45, phi: 25, yaw: 12, S: 0.3 };
 export const SWIPE = {
-  beginner: { hit: 'beginner', serve: SERVE_HELP, reach: 56 }, amateur: { hit: 'amateur', serve: ASSIST.beginner, reach: 46 },
-  expert: { hit: 'amateur', serve: ASSIST.beginner, reach: 38 }, master: { hit: 'amateur', serve: ASSIST.beginner, reach: 30 },
+  beginner: { hit: 'beginner', serve: SERVE_HELP, reach: 46 }, amateur: { hit: 'amateur', serve: ASSIST.beginner, reach: 38 },
+  expert: { hit: 'amateur', serve: ASSIST.beginner, reach: 31 }, master: { hit: 'amateur', serve: ASSIST.beginner, reach: 25 },
 };
 export const FLICK = 1.8;               // finger speed for a full swing, px per ms
 // right, up: finger velocity in px per ms. Up the screen is forward, so the ball goes the way the finger went.

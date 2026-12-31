@@ -102,11 +102,11 @@ export class Pitch {
     this.tossAt = at; const b = this.ball, t = 0.08, v = b.vy - 9.81 * t, y = b.y + b.vy * t - 9.81 * t * t / 2;
     this.tossY = at.y = Math.max(SERVE_LOW, Math.min(at.y, SERVE_HIGH, v < 0 ? y : 9));
   }
-  // Simple controls: the finger has just passed over the ball, so the racket is on it now. off: 0 through the middle, 1 at the edge.
+  // Simple controls: the racket under the finger has just met the ball. off: 0 in the middle of the racket, -1 or 1 at its edge.
   open(p) {
     const b = this.ball; if (p.hit) return false;
     if (p.role === 'field' && this.phase === 'toss') return b.vy < 0 && b.y < SERVE_HIGH && b.y > T.y;
-    if (this.live(p) && b.vy > 0 && b.y < T.y + 0.22) return false;      // straight off the table it is too low to clear the net, so let it rise first
+    if (this.live(p) && b.vy > 0 && b.y < T.y + 0.11) return false;      // straight off the table it is too low to clear the net, so let it rise first
     return this.live(p) && (p.role === 'bat' || b.y < 1.95 && b.y > 0.2 && b.z > -3.3);
   }
   direct(p, { shot, off }) {
@@ -114,7 +114,7 @@ export class Pitch {
     const b = this.ball; p.swing = SWEET; p.hit = true; p.glide = null; p.shot = shot; p.x = b.x; p.y = b.y; this.emit('swing', p);
     if (this.phase === 'toss') return this.racketServe(p, shot, 0);
     p.tip = { x: b.x, y: b.y, z: b.z };
-    if (this.swingRacket(p, shot, 0, off * 0.8, false)) this.struck(p, off * 0.59);
+    if (this.swingRacket(p, shot, off * 0.6, Math.abs(off) * 0.8, false)) this.struck(p, off * 0.59);      // off the middle, the face twists and helps less
   }
   // Seconds from now until the falling ball passes tossY (negative once it has passed).
   tossDue() {

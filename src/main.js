@@ -107,7 +107,7 @@ function drawHints() {
       rows = pitching && ph === 'ready' ? ['Tap where you want to serve from'] : pitching && (ph === 'toss' || ph === 'fault') ? ['Longer hold is faster, and riskier. Press higher or lower to set where you hit it'] : pitching ? ['Hold where the ball will be, let go to return it'] : ['Longer hold is faster. Drag an arrow for spin. Keep holding to let it pass'];
       rows = rows.map(r => L(r));
       if (slides() && !simple()) {
-        rows = [L(pitching && ph === 'ready' ? 'Tap where you want to serve from' : pitching && (ph === 'toss' || ph === 'fault') ? 'Press again, and swipe through the ball when its ring turns yellow. The slider is the forward speed' : 'The slider is the forward speed. Press where the ball will be, then swipe through it for spin and direction')];
+        rows = [L(pitching && ph === 'ready' ? 'Tap where you want to serve from' : pitching && (ph === 'toss' || ph === 'fault') ? 'Tap the ball when its ring turns yellow for a flat serve, or swipe through it for spin. The slider is the forward speed' : 'The slider is the forward speed. Tap the ball for a flat hit, or swipe through it for spin and direction')];
         head = pitching && ph === 'ready' ? 'Tap to toss the ball' : pitching && ph === 'toss' ? 'Swipe to serve' : pitching ? 'Fielding' : ph === 'ready' ? 'Batting' : 'Swipe through the ball';
       } else if (simple()) {
         rows = [L(pitching && ph === 'ready' ? 'Tap where you want to serve from' : pitching && (ph === 'toss' || ph === 'fault') ? 'Press again, and swipe up through the ball when its ring turns yellow. Lower contact is faster' : pitching ? 'Press where the ball will be, then swipe up through it. Gentle is enough' : 'Press where the ball will be, then swipe through it. The racket starts at your finger')];
@@ -226,6 +226,7 @@ const simple = () => mode === 'solo' && !lesson && prefs.control === 'swipe';
 // The racket is under the finger and hits what it touches: the simple controls, and the full ones with the power slider.
 const slides = () => simple() || mode === 'solo' && !lesson && prefs.power === 'slider';
 let rub = null, ballAt = null;          // the press being swung, and where the ball was on the screen a frame ago
+const LINGER = 130;                    // ms the racket stays out after a tap, for a ball that is just arriving
 const SWUNG = 300, START = 12;          // a swing starts once the finger has moved this many px, and lasts this many ms
 const HOME = { bat: { x: 0.3, y: 0.98, z: 1.85 }, field: { x: -0.3, y: 0.98, z: -1.75 } };      // where the racket waits before the first press
 function setControl() { document.body.dataset.control = simple() ? 'swipe' : slides() ? 'power' : 'stick'; if (!slides()) rub = ballAt = null; }
@@ -243,7 +244,7 @@ function rubMove(e) {
   if (rub.up) return; const t = performance.now(); for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) rub.pts.push({ x: q.clientX, y: q.clientY, t });
   if (!rub.from && Math.hypot(e.clientX - rub.x, e.clientY - rub.y) > START) rub.from = t;
 }
-function rubUp(e) { if (rub?.id === e.pointerId) rub.up = true; }
+function rubUp(e) { if (rub?.id === e.pointerId && !rub.up) { rub.up = true; rub.left = performance.now(); } }
 function placeRacket() { const p = me(), q = rub.pts[rub.pts.length - 1]; view.hand = view.under(p.role, q.x, q.y, HOME[p.role].z); }
 // Is the racket under the finger on the ball? Both have moved since the last frame, so the way between counts too.
 function swipeHit() {
@@ -251,21 +252,43 @@ function swipeHit() {
   if (!rub) return null;
   if (!rub.up || rub.at < rub.pts.length - 1) placeRacket();
   const t = performance.now(), pts = rub.pts.slice(rub.at), end = pts[pts.length - 1]; rub.at = rub.pts.length - 1;
+  const help = SWIPE[prefs.assist], serve = pitch.phase === 'toss', push = !simple();
+  if (push && rub.from && !rub.hit) rub.v = across(end, serve);
+  // Power slider: a press that lifts without a swipe is a flat hit, with the slider's speed and nothing across. The ball may
+  // have been at the finger at any time from the press until just after it lifts.
+  if (push && !rub.from && !rub.spent && !rub.done) {
+    const d = Math.hypot(b.x - end.x, b.y - end.y); if (d <= help.reach) { rub.met = t; rub.off = Math.sign(b.x - end.x) * d / help.reach; }
+    if (!rub.up) return null; if (t - rub.left > LINGER) { rub.done = true; return null; }
+    if (wide || !pitch.open(me()) || !(t - rub.met < TAP)) return null;
+    rub.done = true; return meet(b, box, t, { v: pushed(prefs.push, 0, 0, serve), stick: { x: stick.x, y: stick.y, hand: stick.hand }, k: prefs.push }, serve, rub.off);
+  }
   if (rub.from && t - rub.from > SWUNG) rub.spent = true;
   if (!rub.from || rub.spent || rub.done || wide || !pitch.open(me())) { if (rub.up) rub.done = true; return null; }
   if (rub.up) rub.done = true;          // lifted: this was the last stretch of the swing
   let d = 1e9, side = 0; const n = Math.max(6, pts.length * 3);
   for (let i = 0; i <= n; i++) { const u = i / n, f = u * (pts.length - 1), k = Math.min(pts.length - 1, Math.floor(f)), a = pts[k], c = pts[Math.min(pts.length - 1, k + 1)], x = a.x + (c.x - a.x) * (f - k), y = a.y + (c.y - a.y) * (f - k), dx = was.x + (b.x - was.x) * u - x, r = Math.hypot(dx, was.y + (b.y - was.y) * u - y); if (r < d) { d = r; side = Math.sign(dx) || 1; } }
-  const help = SWIPE[prefs.assist]; if (d > help.reach) return null;
-  // the speed of the last moment, or of the whole swing if it has only just begun
+  if (d > help.reach) return null;
+  if (push) { const v = rub.v = across(end, serve); return meet(b, box, t, { v: { ...v, fwd: pushed(prefs.push, 0, 0, serve).fwd }, stick: { x: stick.x, y: stick.y, hand: stick.hand }, k: prefs.push }, serve, side * d / help.reach); }
+  const [vx, vy] = pace(end); return meet(b, box, t, swiped(prefs.face, vx, vy, serve, prefs.sens), serve, side * d / help.reach);
+}
+// The finger's speed in px/ms, right and up: over the last moment, or over the whole swing if it has only just begun.
+function pace(end) {
   let first = rub.pts.find(q => end.t - q.t < 80) || rub.pts[0]; if (end.t - first.t < 16) first = [...rub.pts].reverse().find(q => end.t - q.t >= 16) || rub.pts[0];
-  const ms = Math.max(16, end.t - first.t), serve = pitch.phase === 'toss', vx = (end.x - first.x) / ms, vy = (first.y - end.y) / ms, s = simple() ? swiped(prefs.face, vx, vy, serve, prefs.sens) : { v: pushed(prefs.push, vx, vy, serve, prefs.sens), stick: { x: stick.x, y: stick.y, hand: stick.hand }, k: prefs.push }, r = racketFrom(s.stick, s.v, serve);
+  const ms = Math.max(16, end.t - first.t); return [(end.x - first.x) / ms, (first.y - end.y) / ms];
+}
+function across(end, serve) { const [vx, vy] = pace(end); return pushed(prefs.push, vx, vy, serve, prefs.sens); }
+function meet(b, box, t, s, serve, off) {
+  const r = racketFrom(s.stick, s.v, serve), help = SWIPE[prefs.assist];
   rub.spent = true; rub.hit = { t, x: b.x - box.left, y: b.y - box.top, k: s.k };
-  return { off: side * d / help.reach, shot: () => ({ r, assist: !simple() ? prefs.assist : serve ? help.serve : help.hit }) };
+  return { off, shot: () => ({ r, assist: !simple() ? prefs.assist : serve ? help.serve : help.hit }) };
 }
 function slideInput(i) {
   const f = FACES[prefs.face], hit = swipeHit(), h = view.hand;
   return { x: 0, y: 0, a: i.a, b: false, touch: true, phys: true, swipe: true, assist: prefs.assist, at: pitch.phase === 'ready' ? spot : { x: h.x, y: h.y, z: h.z }, stand: view.stand(me()), eye: view.cams.bat.position, stick: simple() ? { x: f.x, y: f.y, hand: 'fore' } : stick, hit };
+}
+function drawArrow(x, y, dx, dy) {
+  const n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n, h = Math.min(24, 8 + n * 0.3), ex = x + dx, ey = y + dy;
+  for (const [c, w] of [['#0b1230', 13], ['#ffe14a', 7]]) { pen.strokeStyle = pen.fillStyle = c; pen.lineWidth = w; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(ex, ey); pen.moveTo(ex - ux * h - uy * h * 0.7, ey - uy * h + ux * h * 0.7); pen.lineTo(ex, ey); pen.lineTo(ex - ux * h + uy * h * 0.7, ey - uy * h - ux * h * 0.7); pen.stroke(); }
 }
 function drawRub() {
   const p = me(), t = performance.now(), c = pitch.phase === 'toss' && p.role === 'field' || p.role === 'bat' && pitch.phase === 'serve' && pitch.ball.z > -0.4 || p.role === 'field' && pitch.phase === 'return';
@@ -274,7 +297,13 @@ function drawRub() {
   if (c && !wide) { const [x, y] = view.onScreen(p.role, pitch.ball), on = pitch.open(p); pen.globalAlpha = on ? 1 : 0.55; pen.strokeStyle = on ? '#ffe14a' : '#fff'; pen.lineWidth = on ? 5 : 2; pen.beginPath(); pen.arc(x, y, 20, 0, 7); pen.stroke(); }
   if (!rub) { pen.globalAlpha = 1; return; }
   const box = ink.getBoundingClientRect(), pts = rub.pts.filter(q => t - q.t < 260), end = rub.pts[rub.pts.length - 1];
-  for (let i = 1; i < pts.length; i++) { const a = 1 - (t - pts[i].t) / 260; pen.globalAlpha = a; pen.strokeStyle = '#ffe14a'; pen.lineWidth = 3 + 9 * a; pen.beginPath(); pen.moveTo(pts[i - 1].x - box.left, pts[i - 1].y - box.top); pen.lineTo(pts[i].x - box.left, pts[i].y - box.top); pen.stroke(); }
+  if (simple()) for (let i = 1; i < pts.length; i++) { const a = 1 - (t - pts[i].t) / 260; pen.globalAlpha = a; pen.strokeStyle = '#ffe14a'; pen.lineWidth = 3 + 9 * a; pen.beginPath(); pen.moveTo(pts[i - 1].x - box.left, pts[i - 1].y - box.top); pen.lineTo(pts[i].x - box.left, pts[i].y - box.top); pen.stroke(); }
+  else if (rub.v && rub.from) {
+    // the racket's speed across the net, from where the finger pressed: longer is faster. It stays as it was at the hit, or at its fastest after a miss.
+    const len = Math.hypot(rub.v.right, rub.v.up) * 20, was = rub.arrow, held = !rub.hit && (rub.up || t - rub.from > SWUNG), since = rub.hit ? rub.hit.t : held ? rub.end ??= t : t, a = 1 - Math.max(0, t - since - 150) / 350;
+    if (!held || !was) rub.arrow = { len, dx: rub.v.right * 20, dy: -rub.v.up * 20 };
+    if (a > 0 && rub.arrow.len > 4) { pen.globalAlpha = a; drawArrow(rub.x - box.left, rub.y - box.top, rub.arrow.dx, rub.arrow.dy); }
+  }
   // how far the racket reaches around the finger. Dashed once this press has been swung.
   if (!rub.up) { pen.globalAlpha = rub.spent ? 0.4 : 0.9; pen.strokeStyle = '#ffeecb'; pen.lineWidth = 4; pen.setLineDash(rub.spent ? [6, 8] : []); pen.beginPath(); pen.arc(end.x - box.left, end.y - box.top, SWIPE[prefs.assist].reach, 0, 7); pen.stroke(); pen.setLineDash([]); }
   if (rub.hit) { const a = 1 - (t - rub.hit.t) / 380; if (a > 0) { pen.globalAlpha = a; pen.strokeStyle = rub.hit.k >= 1 ? '#ff5a3d' : '#fff'; pen.lineWidth = 6; pen.beginPath(); pen.arc(rub.hit.x, rub.hit.y, 20 + (1 - a) * (30 + 50 * rub.hit.k), 0, 7); pen.stroke(); } }
@@ -296,6 +325,7 @@ function step(d) {
 function doubleTap(e) {
   const t = performance.now(), side = sideOf(e.clientX), was = lastTap; lastTap = null; down = { x: e.clientX, y: e.clientY, t, id: e.pointerId };
   if (!was || !side || was.side !== side || t - was.t > DOUBLE || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 90 || wide || R.fielder(g) === 0 && pitch.phase === 'toss') return false;
+  if (slides() && !simple() && pitch.open(me())) { const o = ink.getBoundingClientRect(), [x, y] = view.onScreen(me().role, pitch.ball); if (Math.hypot(x + o.left - e.clientX, y + o.top - e.clientY) < SWIPE[prefs.assist].reach) return false; }      // the ball is right there: hit it
   down = null; step(side); return true;
 }
 function tapEnd(e) { if (down?.id === e.pointerId) { const t = performance.now(); if (t - down.t < TAP && Math.hypot(e.clientX - down.x, e.clientY - down.y) < START) lastTap = { x: down.x, y: down.y, t, side: sideOf(down.x) }; down = null; } }
